@@ -29,7 +29,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         // === Бюджеты ===
         modelBuilder.Entity<Budget>()
-            .HasIndex(b => new { b.CategoryId, b.Year, b.Month })
+            .HasIndex(b => new { b.UserId, b.CategoryId, b.Year, b.Month })
             .IsUnique();
 
         modelBuilder.Entity<Budget>()
