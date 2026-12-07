@@ -104,7 +104,9 @@ namespace FinanceTracker.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CategoryId", "Year", "Month")
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("UserId", "CategoryId", "Year", "Month")
                         .IsUnique();
 
                     b.ToTable("Budgets");
