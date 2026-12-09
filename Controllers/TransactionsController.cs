@@ -304,8 +304,72 @@ public class TransactionsController : Controller
 
         var fileName = $"transactions_{startDate:yyyyMMdd}_{endDate:yyyyMMdd}.csv";
         return File(bytes, "text/csv; charset=utf-8", fileName);
+        
     }
+    // POST: Transactions/QuickTransfer
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QuickTransfer(decimal amount, TransferDirection direction)
+    {
+        if (amount <= 0)
+        {
+            TempData["ErrorMessage"] = "Сумма должна быть больше нуля.";
+            return RedirectToAction(nameof(Index));
+        }
 
+        if (direction == TransferDirection.None)
+        {
+            TempData["ErrorMessage"] = "Не выбрано направление перевода.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var userId = _userManager.GetUserId(User);
+
+        // Проверка: нельзя снять со сбережений больше, чем там есть
+        if (direction == TransferDirection.FromSavings)
+        {
+            var rawTransfers = await _context.Transactions
+                .Where(t => t.UserId == userId && t.Type == TransactionType.Transfer)
+                .Select(t => new { t.Amount, t.TransferDirection })
+                .ToListAsync();
+
+            var currentSavings = rawTransfers
+                .Where(x => x.TransferDirection == TransferDirection.ToSavings)
+                .Sum(x => x.Amount)
+                - rawTransfers
+                .Where(x => x.TransferDirection == TransferDirection.FromSavings)
+                .Sum(x => x.Amount);
+
+            if (currentSavings < amount)
+            {
+                TempData["ErrorMessage"] =
+                    $"Недостаточно средств на сберегательном счёте. Доступно: {currentSavings:C}";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        var transaction = new Transaction
+        {
+            Amount = amount,
+            Date = DateTime.Today,
+            Type = TransactionType.Transfer,
+            TransferDirection = direction,
+            CategoryId = null,
+            Description = direction == TransferDirection.ToSavings
+                ? "Пополнение сбережений"
+                : "Снятие со сбережений",
+            UserId = userId
+        };
+
+        _context.Transactions.Add(transaction);
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = direction == TransferDirection.ToSavings
+            ? $"Сбережения пополнены на {amount:C}"
+            : $"Со сбережений снято {amount:C}";
+
+        return RedirectToAction(nameof(Index));
+    }
     private bool TransactionExists(int id) =>
         _context.Transactions.Any(e => e.Id == id);
 }

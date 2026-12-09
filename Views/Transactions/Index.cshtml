@@ -6,6 +6,22 @@
 }
 
 <div class="container mt-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>📊 Мои финансы</h2>
         <div>
@@ -19,12 +35,12 @@
     </div>
 
     <!-- Карточки с итогами -->
-    <div class="row mb-4">
+    <div class="row mb-4 transactions-cards">
         <div class="col-md-3">
             <div class="card text-white bg-success mb-3 card-hover">
                 <div class="card-body">
                     <h5 class="card-title">Доходы за период</h5>
-                    <h3>@Model.TotalIncome.ToString("C")</h3>
+                    <h3 class="mb-0">@Model.TotalIncome.ToString("C")</h3>
                 </div>
             </div>
         </div>
@@ -32,7 +48,7 @@
             <div class="card text-white bg-danger mb-3 card-hover">
                 <div class="card-body">
                     <h5 class="card-title">Расходы за период</h5>
-                    <h3>@Model.TotalExpense.ToString("C")</h3>
+                    <h3 class="mb-0">@Model.TotalExpense.ToString("C")</h3>
                 </div>
             </div>
         </div>
@@ -40,15 +56,31 @@
             <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3 card-hover">
                 <div class="card-body">
                     <h5 class="card-title">Баланс за период</h5>
-                    <h3>@Model.Balance.ToString("C")</h3>
+                    <h3 class="mb-0">@Model.Balance.ToString("C")</h3>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card text-white bg-primary mb-3 card-hover">
-                <div class="card-body">
+            <div class="card text-white bg-primary mb-3 card-hover savings-card">
+                <div class="card-body position-relative">
                     <h5 class="card-title">💰 Сбережения</h5>
-                    <h3>@Model.TotalSavings.ToString("C")</h3>
+                    <h3 class="mb-0">@Model.TotalSavings.ToString("C")</h3>
+
+                    <!-- Кнопки справа от суммы, появляются при наведении -->
+                    <div class="savings-actions">
+                        <button type="button" class="btn btn-sm btn-light savings-btn"
+                                data-bs-toggle="modal" data-bs-target="#savingsModal"
+                                data-direction="ToSavings"
+                                title="Пополнить сбережения">
+                            ⬆
+                        </button>
+                        <button type="button" class="btn btn-sm btn-light savings-btn"
+                                data-bs-toggle="modal" data-bs-target="#savingsModal"
+                                data-direction="FromSavings"
+                                title="Снять со сбережений">
+                            ⬇
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -192,3 +224,60 @@
         </p>
     }
 </div>
+
+<!-- Модальное окно для пополнения/снятия сбережений -->
+<div class="modal fade" id="savingsModal" tabindex="-1" aria-labelledby="savingsModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="QuickTransfer" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="savingsModalLabel">Операция со сбережениями</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="direction" id="savingsDirection" value="ToSavings" />
+
+                    <div class="mb-3">
+                        <label for="savingsAmount" class="form-label">Сумма</label>
+                        <input type="number" step="0.01" min="0.01" name="amount"
+                               id="savingsAmount" class="form-control" required />
+                    </div>
+
+                    <p class="text-muted small mb-0" id="savingsHint">
+                        Пополнение с основного счёта на сберегательный.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Подтвердить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // При открытии модалки подставляем направление и подсказку
+        var savingsModal = document.getElementById('savingsModal');
+        savingsModal.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            var direction = button.getAttribute('data-direction');
+            document.getElementById('savingsDirection').value = direction;
+
+            var title = savingsModal.querySelector('.modal-title');
+            var hint = document.getElementById('savingsHint');
+
+            if (direction === 'ToSavings') {
+                title.textContent = 'Пополнить сбережения';
+                hint.textContent = 'Сумма будет переведена с основного счёта на сберегательный.';
+            } else {
+                title.textContent = 'Снять со сбережений';
+                hint.textContent = 'Сумма вернётся со сберегательного счёта на основной.';
+            }
+
+            document.getElementById('savingsAmount').value = '';
+        });
+    </script>
+}

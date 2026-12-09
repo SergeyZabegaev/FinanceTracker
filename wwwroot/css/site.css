@@ -33,3 +33,45 @@ body {
         z-index: 10;
         position: relative;
     }
+/* Кнопки на карточке сбережений: справа от суммы, появляются при наведении */
+.savings-actions {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+
+.savings-card:hover .savings-actions {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+/* Маленькие компактные кнопки */
+.savings-btn {
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    border-radius: 6px;
+}
+
+/* Карточка сбережений — та же высота, что и остальные */
+.savings-card .card-body {
+    min-height: auto;
+}
+
+/* Выравнивание карточек в ряду по высоте (только на странице операций) */
+.transactions-cards > [class*="col-"] > .card {
+    height: 100%;
+}
+
+    .transactions-cards > [class*="col-"] > .card > .card-body {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
