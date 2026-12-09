@@ -47,7 +47,14 @@
                     <label asp-for="Description" class="form-label"></label>
                     <input asp-for="Description" class="form-control" />
                 </div>
-
+                <div class="mb-3 form-check">
+                    <input asp-for="IsSavings" class="form-check-input" />
+                    <label asp-for="IsSavings" class="form-check-label"></label>
+                    <small class="form-text text-muted d-block">
+                        Отметьте, если это перевод на накопительный счёт или снятие с него.
+                        Такие операции не учитываются в «Доходах» и «Расходах», а попадают в «Сбережения».
+                    </small>
+                </div>
                 <div class="d-grid gap-2">
                     <button type="submit" class="btn btn-primary">Сохранить</button>
                     <a asp-action="Index" class="btn btn-secondary">Назад к списку</a>

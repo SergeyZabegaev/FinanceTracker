@@ -30,4 +30,8 @@ public class Transaction
 
     [Display(Name = "Описание")]
     public string? Description { get; set; }
+
+    // Признак сберегательной операции
+    [Display(Name = "Сберегательная операция")]
+    public bool IsSavings { get; set; } = false;
 }

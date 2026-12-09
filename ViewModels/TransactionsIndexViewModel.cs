@@ -16,6 +16,7 @@ public class TransactionsIndexViewModel
     // Итоги за весь период (не за страницу!)
     public decimal TotalIncome { get; set; }
     public decimal TotalExpense { get; set; }
+    public decimal TotalSavings { get; set; }
     public decimal Balance => TotalIncome - TotalExpense;
 
     // Пагинация

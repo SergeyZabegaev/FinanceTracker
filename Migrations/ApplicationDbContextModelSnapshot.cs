@@ -148,7 +148,7 @@ namespace FinanceTracker.Migrations
                         new
                         {
                             Id = 3,
-                            Name = "Еда",
+                            Name = "Продукты",
                             Type = 1
                         },
                         new
@@ -188,6 +188,9 @@ namespace FinanceTracker.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsSavings")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");

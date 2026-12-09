@@ -51,16 +51,21 @@ public class TransactionsController : Controller
 
         // SQLite не умеет Sum по decimal — считаем в памяти
         var rawData = await baseQuery
-            .Select(t => new { t.Type, t.Amount })
-            .ToListAsync();
+    .Select(t => new { t.Type, t.Amount, t.IsSavings })
+    .ToListAsync();
 
         var totalIncome = rawData
-            .Where(x => x.Type == TransactionType.Income)
+            .Where(x => x.Type == TransactionType.Income && !x.IsSavings)
             .Sum(x => x.Amount);
 
         var totalExpense = rawData
-            .Where(x => x.Type == TransactionType.Expense)
+            .Where(x => x.Type == TransactionType.Expense && !x.IsSavings)
             .Sum(x => x.Amount);
+
+        // Сбережения: пополнения (Income + IsSavings) минус снятия (Expense + IsSavings)
+        var totalSavings = rawData
+            .Where(x => x.IsSavings)
+            .Sum(x => x.Type == TransactionType.Income ? x.Amount : -x.Amount);
 
         var totalCount = await baseQuery.CountAsync();
 
@@ -82,6 +87,7 @@ public class TransactionsController : Controller
             TypeFilter = typeFilter,
             TotalIncome = totalIncome,
             TotalExpense = totalExpense,
+            TotalSavings = totalSavings,
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount
@@ -104,7 +110,7 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Amount,Date,Type,CategoryId,Description")] Transaction transaction)
+        [Bind("Amount,Date,Type,CategoryId,Description,IsSavings")] Transaction transaction)
     {
         var userId = _userManager.GetUserId(User);
 
@@ -151,7 +157,7 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
-        [Bind("Id,Amount,Date,Type,CategoryId,Description")] Transaction transaction)
+        [Bind("Amount,Date,Type,CategoryId,Description,IsSavings")] Transaction transaction)
     {
         if (id != transaction.Id) return NotFound();
 

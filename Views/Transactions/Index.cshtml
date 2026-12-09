@@ -18,7 +18,7 @@
 
     <!-- Карточки с итогами -->
     <div class="row mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card text-white bg-success mb-3">
                 <div class="card-body">
                     <h5 class="card-title">Доходы за период</h5>
@@ -26,7 +26,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card text-white bg-danger mb-3">
                 <div class="card-body">
                     <h5 class="card-title">Расходы за период</h5>
@@ -34,11 +34,19 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3">
                 <div class="card-body">
                     <h5 class="card-title">Баланс за период</h5>
                     <h3>@Model.Balance.ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-primary mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">💰 Сбережения</h5>
+                    <h3>@Model.TotalSavings.ToString("C")</h3>
                 </div>
             </div>
         </div>
