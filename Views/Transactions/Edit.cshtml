@@ -9,9 +9,7 @@
     <div class="row">
         <div class="col-md-6">
             <form asp-action="Edit">
-                <!-- ЭТА СТРОКА КРИТИЧЕСКИ ВАЖНА: она передает ID в контроллер при сохранении -->
                 <input type="hidden" asp-for="Id" />
-
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
                 <div class="mb-3">
@@ -19,12 +17,23 @@
                     <select asp-for="Type" class="form-select" id="typeSelect">
                         <option value="Income">Доход</option>
                         <option value="Expense">Расход</option>
+                        <option value="Transfer">Перевод между счетами</option>
                     </select>
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-3" id="transferDirectionBlock" style="display:none;">
+                    <label asp-for="TransferDirection" class="form-label"></label>
+                    <select asp-for="TransferDirection" class="form-select">
+                        <option value="ToSavings">С основного на сберегательный</option>
+                        <option value="FromSavings">Со сберегательного на основной</option>
+                    </select>
+                    <span asp-validation-for="TransferDirection" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3" id="categoryBlock">
                     <label asp-for="CategoryId" class="form-label"></label>
                     <select asp-for="CategoryId" class="form-select" id="categorySelect">
+                        <option value="">— Выберите категорию —</option>
                         @foreach (var cat in (IEnumerable<FinanceTracker.Models.Category>)ViewBag.Categories)
                         {
                             <option value="@cat.Id" data-type="@cat.Type">@cat.Name</option>
@@ -49,14 +58,7 @@
                     <label asp-for="Description" class="form-label"></label>
                     <input asp-for="Description" class="form-control" />
                 </div>
-                <div class="mb-3 form-check">
-                    <input asp-for="IsSavings" class="form-check-input" />
-                    <label asp-for="IsSavings" class="form-check-label"></label>
-                    <small class="form-text text-muted d-block">
-                        Отметьте, если это перевод на накопительный счёт или снятие с него.
-                        Такие операции не учитываются в «Доходах» и «Расходах», а попадают в «Сбережения».
-                    </small>
-                </div>
+
                 <div class="d-grid gap-2">
                     <button type="submit" class="btn btn-primary">Сохранить изменения</button>
                     <a asp-action="Index" class="btn btn-secondary">Назад к списку</a>
@@ -71,20 +73,17 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <script>
-        // Скрипт для фильтрации категорий (тот же, что и в Create)
-        document.getElementById('typeSelect').addEventListener('change', function() {
-            var selectedType = this.value;
-            var options = document.getElementById('categorySelect').options;
-            for (var i = 0; i < options.length; i++) {
-                options[i].style.display = (options[i].getAttribute('data-type') === selectedType) ? 'block' : 'none';
-            }
-            for (var i = 0; i < options.length; i++) {
-                if (options[i].style.display !== 'none') {
-                    document.getElementById('categorySelect').selectedIndex = i;
-                    break;
-                }
-            }
-        });
-        document.getElementById('typeSelect').dispatchEvent(new Event('change'));
+        const typeSelect = document.getElementById('typeSelect');
+        const transferBlock = document.getElementById('transferDirectionBlock');
+        const categoryBlock = document.getElementById('categoryBlock');
+
+        function updateFormVisibility() {
+            const isTransfer = typeSelect.value === 'Transfer';
+            transferBlock.style.display = isTransfer ? 'block' : 'none';
+            categoryBlock.style.display = isTransfer ? 'none' : 'block';
+        }
+
+        typeSelect.addEventListener('change', updateFormVisibility);
+        updateFormVisibility();
     </script>
 }

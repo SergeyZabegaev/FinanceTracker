@@ -43,12 +43,14 @@ public class BudgetsController : Controller
         var end = start.AddMonths(1);
         var categoryIds = budgets.Select(b => b.CategoryId).ToList();
 
+        // CategoryId у Transaction теперь nullable — отсекаем переводы (у них категории нет)
         var rawExpenses = await _context.Transactions
             .Where(t => t.UserId == userId
                         && t.Type == TransactionType.Expense
                         && t.Date >= start && t.Date < end
-                        && categoryIds.Contains(t.CategoryId))
-            .Select(t => new { t.CategoryId, t.Amount })
+                        && t.CategoryId != null
+                        && categoryIds.Contains(t.CategoryId.Value))
+            .Select(t => new { CategoryId = t.CategoryId!.Value, t.Amount })
             .ToListAsync();
 
         var spentByCategory = rawExpenses

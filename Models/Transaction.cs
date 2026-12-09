@@ -5,7 +5,6 @@ namespace FinanceTracker.Models;
 public class Transaction
 {
     public int Id { get; set; }
-    public string? UserId { get; set; }
 
     [Required(ErrorMessage = "Сумма обязательна")]
     [Range(0.01, double.MaxValue, ErrorMessage = "Сумма должна быть больше нуля")]
@@ -21,17 +20,18 @@ public class Transaction
     [Display(Name = "Тип операции")]
     public TransactionType Type { get; set; }
 
-    [Required(ErrorMessage = "Категория обязательна")]
+    // Категория необязательна: для перевода она не нужна
     [Display(Name = "Категория")]
-    public int CategoryId { get; set; }
+    public int? CategoryId { get; set; }
 
-    // Навигационное свойство для EF Core
     public Category? Category { get; set; }
 
     [Display(Name = "Описание")]
     public string? Description { get; set; }
 
-    // Признак сберегательной операции
-    [Display(Name = "Сберегательная операция")]
-    public bool IsSavings { get; set; } = false;
+    public string? UserId { get; set; }
+
+    // Направление перевода (только для Type = Transfer)
+    [Display(Name = "Направление перевода")]
+    public TransferDirection TransferDirection { get; set; } = TransferDirection.None;
 }

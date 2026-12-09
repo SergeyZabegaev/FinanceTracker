@@ -180,7 +180,7 @@ namespace FinanceTracker.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("CategoryId")
+                    b.Property<int?>("CategoryId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Date")
@@ -189,7 +189,7 @@ namespace FinanceTracker.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("IsSavings")
+                    b.Property<int>("TransferDirection")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Type")
@@ -352,9 +352,7 @@ namespace FinanceTracker.Migrations
                 {
                     b.HasOne("FinanceTracker.Models.Category", "Category")
                         .WithMany()
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("CategoryId");
 
                     b.Navigation("Category");
                 });

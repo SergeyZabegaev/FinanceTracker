@@ -2,6 +2,7 @@
 
 public enum TransactionType
 {
-    Income,  // Доход
-    Expense  // Расход
+    Income,    // Доход
+    Expense,   // Расход
+    Transfer   // Перевод между счетами
 }

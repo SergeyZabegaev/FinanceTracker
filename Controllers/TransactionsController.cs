@@ -1,8 +1,8 @@
-﻿using FinanceTracker.Data;
-using FinanceTracker.Models;
-using FinanceTracker.ViewModels;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using FinanceTracker.ViewModels;
+using FinanceTracker.Data;
+using FinanceTracker.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
@@ -49,23 +49,27 @@ public class TransactionsController : Controller
             baseQuery = baseQuery.Where(t => t.Type == parsedType);
         }
 
-        // SQLite не умеет Sum по decimal — считаем в памяти
         var rawData = await baseQuery
-    .Select(t => new { t.Type, t.Amount, t.IsSavings })
-    .ToListAsync();
+            .Select(t => new { t.Type, t.Amount, t.TransferDirection })
+            .ToListAsync();
 
         var totalIncome = rawData
-            .Where(x => x.Type == TransactionType.Income && !x.IsSavings)
+            .Where(x => x.Type == TransactionType.Income)
             .Sum(x => x.Amount);
 
         var totalExpense = rawData
-            .Where(x => x.Type == TransactionType.Expense && !x.IsSavings)
+            .Where(x => x.Type == TransactionType.Expense)
             .Sum(x => x.Amount);
 
-        // Сбережения: пополнения (Income + IsSavings) минус снятия (Expense + IsSavings)
-        var totalSavings = rawData
-            .Where(x => x.IsSavings)
-            .Sum(x => x.Type == TransactionType.Income ? x.Amount : -x.Amount);
+        var totalToSavings = rawData
+            .Where(x => x.Type == TransactionType.Transfer
+                     && x.TransferDirection == TransferDirection.ToSavings)
+            .Sum(x => x.Amount);
+
+        var totalFromSavings = rawData
+            .Where(x => x.Type == TransactionType.Transfer
+                     && x.TransferDirection == TransferDirection.FromSavings)
+            .Sum(x => x.Amount);
 
         var totalCount = await baseQuery.CountAsync();
 
@@ -87,7 +91,8 @@ public class TransactionsController : Controller
             TypeFilter = typeFilter,
             TotalIncome = totalIncome,
             TotalExpense = totalExpense,
-            TotalSavings = totalSavings,
+            TotalTransfersToSavings = totalToSavings,
+            TotalTransfersFromSavings = totalFromSavings,
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount
@@ -110,17 +115,30 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Amount,Date,Type,CategoryId,Description,IsSavings")] Transaction transaction)
+        [Bind("Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction)
     {
         var userId = _userManager.GetUserId(User);
 
-        // Проверка: категория должна принадлежать пользователю или быть системной
-        var category = await _context.Categories
-            .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId
-                                   && (c.UserId == userId || c.UserId == null));
-        if (category == null)
+        if (transaction.Type != TransactionType.Transfer)
         {
-            ModelState.AddModelError(nameof(Transaction.CategoryId), "Категория недоступна");
+            if (transaction.CategoryId == null)
+            {
+                ModelState.AddModelError(nameof(Transaction.CategoryId), "Выберите категорию");
+            }
+            else
+            {
+                var category = await _context.Categories
+                    .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId
+                                           && (c.UserId == userId || c.UserId == null));
+                if (category == null)
+                    ModelState.AddModelError(nameof(Transaction.CategoryId), "Категория недоступна");
+            }
+        }
+        else
+        {
+            transaction.CategoryId = null;
+            if (transaction.TransferDirection == TransferDirection.None)
+                ModelState.AddModelError(nameof(Transaction.TransferDirection), "Выберите направление перевода");
         }
 
         if (ModelState.IsValid)
@@ -157,24 +175,36 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
-        [Bind("Amount,Date,Type,CategoryId,Description,IsSavings")] Transaction transaction)
+        [Bind("Id,Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction)
     {
         if (id != transaction.Id) return NotFound();
 
         var userId = _userManager.GetUserId(User);
 
-        // Проверка владельца
         var existing = await _context.Transactions
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
         if (existing == null) return NotFound();
 
-        // Проверка категории
-        var category = await _context.Categories
-            .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId
-                                   && (c.UserId == userId || c.UserId == null));
-        if (category == null)
-            ModelState.AddModelError(nameof(Transaction.CategoryId), "Категория недоступна");
+        if (transaction.Type != TransactionType.Transfer)
+        {
+            if (transaction.CategoryId == null)
+                ModelState.AddModelError(nameof(Transaction.CategoryId), "Выберите категорию");
+            else
+            {
+                var category = await _context.Categories
+                    .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId
+                                           && (c.UserId == userId || c.UserId == null));
+                if (category == null)
+                    ModelState.AddModelError(nameof(Transaction.CategoryId), "Категория недоступна");
+            }
+        }
+        else
+        {
+            transaction.CategoryId = null;
+            if (transaction.TransferDirection == TransferDirection.None)
+                ModelState.AddModelError(nameof(Transaction.TransferDirection), "Выберите направление перевода");
+        }
 
         if (ModelState.IsValid)
         {
@@ -204,7 +234,6 @@ public class TransactionsController : Controller
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var userId = _userManager.GetUserId(User);
-
         var transaction = await _context.Transactions
             .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
 
@@ -215,13 +244,13 @@ public class TransactionsController : Controller
         }
         return RedirectToAction(nameof(Index));
     }
-    // GET: Transactions/ExportCsv?startDate=...&endDate=...&typeFilter=...
+
+    // GET: Transactions/ExportCsv
     public async Task<IActionResult> ExportCsv(
         DateTime? startDate,
         DateTime? endDate,
         string? typeFilter)
     {
-        // Те же значения по умолчанию, что и в Index
         startDate ??= new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
         endDate ??= DateTime.Now;
 
@@ -243,16 +272,24 @@ public class TransactionsController : Controller
             .ThenByDescending(t => t.Id)
             .ToListAsync();
 
-        // Формируем CSV
         var sb = new StringBuilder();
         sb.AppendLine("Дата;Тип;Категория;Описание;Сумма");
 
         foreach (var t in transactions)
         {
-            var type = t.Type == TransactionType.Income ? "Доход" : "Расход";
-            var category = t.Category?.Name ?? "Без категории";
+            string type = t.Type switch
+            {
+                TransactionType.Income => "Доход",
+                TransactionType.Expense => "Расход",
+                TransactionType.Transfer => t.TransferDirection == TransferDirection.ToSavings
+                    ? "Перевод → Сбережения"
+                    : "Перевод ← Со сбережений",
+                _ => "?"
+            };
+
+            var category = t.Category?.Name ?? "";
             var description = (t.Description ?? string.Empty)
-                .Replace(";", ",")          // защита от поломки CSV
+                .Replace(";", ",")
                 .Replace("\r", " ")
                 .Replace("\n", " ");
             var amount = t.Amount.ToString("0.00",
@@ -261,15 +298,14 @@ public class TransactionsController : Controller
             sb.AppendLine($"{t.Date:yyyy-MM-dd};{type};{category};{description};{amount}");
         }
 
-        // BOM (EF BB BF) нужен, чтобы Excel корректно открыл кириллицу
         var preamble = Encoding.UTF8.GetPreamble();
         var body = Encoding.UTF8.GetBytes(sb.ToString());
         var bytes = preamble.Concat(body).ToArray();
 
         var fileName = $"transactions_{startDate:yyyyMMdd}_{endDate:yyyyMMdd}.csv";
-
         return File(bytes, "text/csv; charset=utf-8", fileName);
     }
+
     private bool TransactionExists(int id) =>
         _context.Transactions.Any(e => e.Id == id);
 }

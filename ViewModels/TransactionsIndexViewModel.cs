@@ -4,20 +4,24 @@ namespace FinanceTracker.ViewModels;
 
 public class TransactionsIndexViewModel
 {
-    // Данные
     public List<Transaction> Transactions { get; set; } = new();
     public List<Category> Categories { get; set; } = new();
 
-    // Фильтры
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public string? TypeFilter { get; set; }
 
-    // Итоги за весь период (не за страницу!)
+    // Итоги за весь период
     public decimal TotalIncome { get; set; }
     public decimal TotalExpense { get; set; }
-    public decimal TotalSavings { get; set; }
-    public decimal Balance => TotalIncome - TotalExpense;
+    public decimal TotalTransfersToSavings { get; set; }
+    public decimal TotalTransfersFromSavings { get; set; }
+
+    // Накопления на сберегательном счёте
+    public decimal TotalSavings => TotalTransfersToSavings - TotalTransfersFromSavings;
+
+    // Баланс основного счёта: доходы − расходы − пополнения + снятия
+    public decimal Balance => TotalIncome - TotalExpense - TotalTransfersToSavings + TotalTransfersFromSavings;
 
     // Пагинация
     public int Page { get; set; } = 1;

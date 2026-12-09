@@ -20,3 +20,16 @@ html {
 body {
   margin-bottom: 60px;
 }
+/* Анимация карточек на странице операций */
+.card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    cursor: default;
+}
+
+    .card-hover:hover {
+        transform: translateY(-6px) scale(1.05);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        filter: brightness(1.2);
+        z-index: 10;
+        position: relative;
+    }

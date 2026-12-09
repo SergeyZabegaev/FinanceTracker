@@ -1,6 +1,8 @@
 ﻿@model FinanceTracker.ViewModels.TransactionsIndexViewModel
 @{
     ViewData["Title"] = "Учет финансов";
+    var T = FinanceTracker.Models.TransactionType.Transfer;
+    var D = FinanceTracker.Models.TransferDirection.ToSavings;
 }
 
 <div class="container mt-4">
@@ -19,7 +21,7 @@
     <!-- Карточки с итогами -->
     <div class="row mb-4">
         <div class="col-md-3">
-            <div class="card text-white bg-success mb-3">
+            <div class="card text-white bg-success mb-3 card-hover">
                 <div class="card-body">
                     <h5 class="card-title">Доходы за период</h5>
                     <h3>@Model.TotalIncome.ToString("C")</h3>
@@ -27,7 +29,7 @@
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card text-white bg-danger mb-3">
+            <div class="card text-white bg-danger mb-3 card-hover">
                 <div class="card-body">
                     <h5 class="card-title">Расходы за период</h5>
                     <h3>@Model.TotalExpense.ToString("C")</h3>
@@ -35,7 +37,7 @@
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3">
+            <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3 card-hover">
                 <div class="card-body">
                     <h5 class="card-title">Баланс за период</h5>
                     <h3>@Model.Balance.ToString("C")</h3>
@@ -43,7 +45,7 @@
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card text-white bg-primary mb-3">
+            <div class="card text-white bg-primary mb-3 card-hover">
                 <div class="card-body">
                     <h5 class="card-title">💰 Сбережения</h5>
                     <h3>@Model.TotalSavings.ToString("C")</h3>
@@ -70,6 +72,7 @@
                 <option value="">Все операции</option>
                 <option value="Income" selected="@(Model.TypeFilter == "Income")">Доходы</option>
                 <option value="Expense" selected="@(Model.TypeFilter == "Expense")">Расходы</option>
+                <option value="Transfer" selected="@(Model.TypeFilter == "Transfer")">Переводы</option>
             </select>
         </div>
         <div class="col-md-2">
@@ -111,14 +114,31 @@
                     <tr>
                         <td>@item.Date.ToString("dd.MM.yyyy")</td>
                         <td>
-                            <span class="badge @(item.Type == FinanceTracker.Models.TransactionType.Income ? "bg-success" : "bg-danger")">
-                                @(item.Type == FinanceTracker.Models.TransactionType.Income ? "Доход" : "Расход")
-                            </span>
+                            @if (item.Type == T)
+                            {
+                                <span class="badge bg-secondary">
+                                    @(item.TransferDirection == D ? "Перевод → Сбережения" : "Перевод ← Со сбережений")
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge @(item.Type == FinanceTracker.Models.TransactionType.Income ? "bg-success" : "bg-danger")">
+                                    @(item.Type == FinanceTracker.Models.TransactionType.Income ? "Доход" : "Расход")
+                                </span>
+                            }
                         </td>
                         <td>@item.Category?.Name</td>
                         <td>@item.Description</td>
-                        <td class="text-end fw-bold @(item.Type == FinanceTracker.Models.TransactionType.Income ? "text-success" : "text-danger")">
-                            @(item.Type == FinanceTracker.Models.TransactionType.Income ? "+" : "-")@item.Amount.ToString("C")
+                        <td class="text-end fw-bold @(item.Type == T ? "text-secondary" : (item.Type == FinanceTracker.Models.TransactionType.Income ? "text-success" : "text-danger"))">
+                            @if (item.Type == T)
+                            {
+                                @item.Amount.ToString("C")
+                            }
+                            else
+                            {
+                                @(item.Type == FinanceTracker.Models.TransactionType.Income ? "+" : "-")
+                                @item.Amount.ToString("C")
+                            }
                         </td>
                         <td class="text-center">
                             <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Изменить</a>
@@ -139,20 +159,17 @@
         <nav aria-label="Навигация по страницам">
             <ul class="pagination justify-content-center">
                 <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
-                    <a class="page-link"
-                       asp-action="Index"
+                    <a class="page-link" asp-action="Index"
                        asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
                        asp-route-pageSize="@Model.PageSize"
                        asp-route-page="@(Model.Page - 1)">← Назад</a>
                 </li>
-
                 @for (var i = 1; i <= Model.TotalPages; i++)
                 {
                     <li class="page-item @(i == Model.Page ? "active" : "")">
-                        <a class="page-link"
-                           asp-action="Index"
+                        <a class="page-link" asp-action="Index"
                            asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                            asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                            asp-route-typeFilter="@Model.TypeFilter"
@@ -160,10 +177,8 @@
                            asp-route-page="@i">@i</a>
                     </li>
                 }
-
                 <li class="page-item @(Model.HasNext ? "" : "disabled")">
-                    <a class="page-link"
-                       asp-action="Index"
+                    <a class="page-link" asp-action="Index"
                        asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
@@ -172,7 +187,6 @@
                 </li>
             </ul>
         </nav>
-
         <p class="text-center text-muted">
             Всего записей: @Model.TotalCount (страница @Model.Page из @Model.TotalPages)
         </p>
