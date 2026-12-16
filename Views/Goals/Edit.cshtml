@@ -1,0 +1,51 @@
+﻿@model FinanceTracker.Models.SavingsGoal
+@{
+    ViewData["Title"] = "Редактировать цель";
+}
+
+<div class="container mt-4">
+    <h2>Редактировать цель</h2>
+    <hr />
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Edit">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TargetAmount" class="form-label"></label>
+                    <input asp-for="TargetAmount" class="form-control" step="0.01" />
+                    <span asp-validation-for="TargetAmount" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Deadline" class="form-label"></label>
+                    <input asp-for="Deadline" class="form-control" type="date" />
+                    <span asp-validation-for="Deadline" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <input asp-for="Description" class="form-control" />
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                    <a asp-controller="Savings" asp-action="Index" class="btn btn-secondary">Назад к сбережениям</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

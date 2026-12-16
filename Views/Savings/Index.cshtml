@@ -51,6 +51,93 @@
         </div>
     </div>
 
+    <!-- Цели накоплений -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>🎯 Мои цели</strong>
+            <a asp-controller="Goals" asp-action="Create" class="btn btn-sm btn-primary">+ Добавить цель</a>
+        </div>
+        <div class="card-body">
+            @if (!Model.Goals.Any())
+            {
+                <p class="text-muted mb-0">Целей пока нет. Добавьте первую — и увидите прогресс здесь.</p>
+            }
+            else
+            {
+                @foreach (var goal in Model.Goals)
+                {
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <h5 class="mb-0">
+                                @goal.Name
+                                @if (goal.IsReached)
+                                {
+                                    <span class="badge bg-success ms-2">Достигнута!</span>
+                                }
+                            </h5>
+                            <div>
+                                <a asp-controller="Goals" asp-action="Edit" asp-route-id="@goal.Id"
+                                   class="btn btn-sm btn-outline-secondary">Изменить</a>
+                                <form asp-controller="Goals" asp-action="Delete" asp-route-id="@goal.Id"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('Удалить эту цель?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>
+                                <strong>@goal.Saved.ToString("C")</strong> из @goal.TargetAmount.ToString("C")
+                            </span>
+                            <span class="text-muted">@goal.Percent%</span>
+                        </div>
+
+                        <div class="progress" style="height: 22px;">
+                            <div class="progress-bar @goal.ProgressClass"
+                                 role="progressbar"
+                                 style="width: @goal.Percent%"
+                                 aria-valuenow="@goal.Percent"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                @goal.Percent%
+                            </div>
+                        </div>
+
+                        <div class="mt-1 small text-muted">
+                            @if (goal.IsReached)
+                            {
+                                <span class="text-success">Цель достигнута!</span>
+                            }
+                            else
+                            {
+                                <span>Осталось: @goal.Remaining.ToString("C")</span>
+                            }
+
+                            @if (goal.Deadline.HasValue)
+                            {
+                                <span class="ms-2">
+                                    · Дедлайн: @goal.Deadline.Value.ToString("dd.MM.yyyy")
+                                    @if (goal.DaysLeft.HasValue)
+                                    {
+                                        if (goal.DaysLeft.Value < 0)
+                                        {
+                                            <span class="text-danger">(просрочено)</span>
+                                        }
+                                        else
+                                        {
+                                            <span>(осталось @goal.DaysLeft.Value дн.)</span>
+                                        }
+                                    }
+                                </span>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
     <!-- Список переводов -->
     <div class="card">
         <div class="card-header">

@@ -40,12 +40,30 @@ public class SavingsController : Controller
             .Where(t => t.TransferDirection == TransferDirection.FromSavings)
             .Sum(t => t.Amount);
 
+        var goals = await _context.SavingsGoals
+            .Where(g => g.UserId == userId)
+            .OrderBy(g => g.Deadline ?? DateTime.MaxValue)
+            .ToListAsync();
+
+        var totalSavings = totalToSavings - totalFromSavings;
+
+        var goalItems = goals.Select(g => new SavingsGoalItemViewModel
+        {
+            Id = g.Id,
+            Name = g.Name,
+            TargetAmount = g.TargetAmount,
+            Deadline = g.Deadline,
+            Description = g.Description,
+            Saved = totalSavings
+        }).ToList();
+
         var vm = new SavingsIndexViewModel
         {
             Transfers = transfers,
             TotalSavings = totalToSavings - totalFromSavings,
             TotalToSavings = totalToSavings,
-            TotalFromSavings = totalFromSavings
+            TotalFromSavings = totalFromSavings,
+            Goals = goalItems
         };
 
         return View(vm);

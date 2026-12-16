@@ -12,6 +12,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Transaction> Transactions { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Budget> Budgets { get; set; }
+    public DbSet<SavingsGoal> SavingsGoals { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,6 +47,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasOne(b => b.Category)
             .WithMany()
             .HasForeignKey(b => b.CategoryId)
+            .OnDelete(DeleteBehavior.Cascade);
+        
+        // === Цели накоплений ===
+        modelBuilder.Entity<SavingsGoal>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(g => g.UserId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
