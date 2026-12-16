@@ -147,6 +147,18 @@ namespace FinanceTracker.Migrations
                         },
                         new
                         {
+                            Id = 7,
+                            Name = "Подарки",
+                            Type = 0
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Проценты по вкладам",
+                            Type = 0
+                        },
+                        new
+                        {
                             Id = 3,
                             Name = "Продукты",
                             Type = 1
@@ -167,6 +179,36 @@ namespace FinanceTracker.Migrations
                         {
                             Id = 6,
                             Name = "Коммунальные услуги",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Name = "Аренда",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Name = "Одежда",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Name = "Здоровье",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Name = "Образование",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Name = "Подписки",
                             Type = 1
                         });
                 });

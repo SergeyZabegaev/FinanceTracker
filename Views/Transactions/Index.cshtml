@@ -258,26 +258,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        // При открытии модалки подставляем направление и подсказку
-        var savingsModal = document.getElementById('savingsModal');
-        savingsModal.addEventListener('show.bs.modal', function (event) {
-            var button = event.relatedTarget;
-            var direction = button.getAttribute('data-direction');
-            document.getElementById('savingsDirection').value = direction;
-
-            var title = savingsModal.querySelector('.modal-title');
-            var hint = document.getElementById('savingsHint');
-
-            if (direction === 'ToSavings') {
-                title.textContent = 'Пополнить сбережения';
-                hint.textContent = 'Сумма будет переведена с основного счёта на сберегательный.';
-            } else {
-                title.textContent = 'Снять со сбережений';
-                hint.textContent = 'Сумма вернётся со сберегательного счёта на основной.';
-            }
-
-            document.getElementById('savingsAmount').value = '';
-        });
-    </script>
+    <script src="~/js/transactions-index.js" asp-append-version="true"></script>
 }

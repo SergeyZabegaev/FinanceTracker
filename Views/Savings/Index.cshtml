@@ -1,0 +1,108 @@
+﻿@model FinanceTracker.ViewModels.SavingsIndexViewModel
+@{
+    ViewData["Title"] = "Сбережения";
+    var D = FinanceTracker.Models.TransferDirection.ToSavings;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>💰 Сбережения</h2>
+        <a asp-controller="Transactions" asp-action="Index" class="btn btn-outline-secondary">
+            ← К операциям
+        </a>
+    </div>
+
+    <!-- Сводка -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-primary mb-3 card-hover">
+                <div class="card-body">
+                    <h5 class="card-title">Текущие сбережения</h5>
+                    <h3 class="mb-0">@Model.TotalSavings.ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-success mb-3 card-hover">
+                <div class="card-body">
+                    <h5 class="card-title">Всего пополнено</h5>
+                    <h3 class="mb-0">@Model.TotalToSavings.ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-secondary mb-3 card-hover">
+                <div class="card-body">
+                    <h5 class="card-title">Всего снято</h5>
+                    <h3 class="mb-0">@Model.TotalFromSavings.ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- График накоплений -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Динамика накоплений (последние 12 месяцев)</strong>
+        </div>
+        <div class="card-body">
+            <canvas id="savingsChart" height="100"
+                    data-url="@Url.Action("GetMonthlySavings", "Savings")"></canvas>
+        </div>
+    </div>
+
+    <!-- Список переводов -->
+    <div class="card">
+        <div class="card-header">
+            <strong>История переводов</strong>
+        </div>
+        <div class="card-body">
+            @if (!Model.Transfers.Any())
+            {
+                <p class="text-muted mb-0">Переводов пока нет. Пополните сбережения на странице операций.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Дата</th>
+                                <th>Направление</th>
+                                <th>Описание</th>
+                                <th class="text-end">Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Transfers)
+                            {
+                                <tr>
+                                    <td>@item.Date.ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        @if (item.TransferDirection == D)
+                                        {
+                                            <span class="badge bg-success">→ Сбережения</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">← Со сбережений</span>
+                                        }
+                                    </td>
+                                    <td>@item.Description</td>
+                                    <td class="text-end fw-bold @(item.TransferDirection == D ? "text-success" : "text-secondary")">
+                                        @(item.TransferDirection == D ? "+" : "-")@item.Amount.ToString("C")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/savings.js" asp-append-version="true"></script>
+}

@@ -72,18 +72,5 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
-    <script>
-        const typeSelect = document.getElementById('typeSelect');
-        const transferBlock = document.getElementById('transferDirectionBlock');
-        const categoryBlock = document.getElementById('categoryBlock');
-
-        function updateFormVisibility() {
-            const isTransfer = typeSelect.value === 'Transfer';
-            transferBlock.style.display = isTransfer ? 'block' : 'none';
-            categoryBlock.style.display = isTransfer ? 'none' : 'block';
-        }
-
-        typeSelect.addEventListener('change', updateFormVisibility);
-        updateFormVisibility();
-    </script>
+    <script src="~/js/transactions-form.js" asp-append-version="true"></script>
 }
