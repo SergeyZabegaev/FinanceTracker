@@ -1,0 +1,108 @@
+﻿@model IEnumerable<FinanceTracker.Models.RecurringTransaction>
+@{
+    ViewData["Title"] = "Регулярные транзакции";
+    var D = FinanceTracker.Models.RecurrenceType.Daily;
+}
+
+<div class="container mt-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>🔄 Регулярные транзакции</h2>
+        <a asp-action="Create" class="btn btn-primary">+ Добавить шаблон</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            Шаблонов пока нет. Добавьте первый — и операции будут создаваться автоматически по расписанию.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Описание</th>
+                        <th>Тип</th>
+                        <th>Категория</th>
+                        <th class="text-end">Сумма</th>
+                        <th>Периодичность</th>
+                        <th>Следующая дата</th>
+                        <th>Статус</th>
+                        <th class="text-center">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr class="@(item.IsActive ? "" : "table-secondary")">
+                            <td>@item.Description</td>
+                            <td>
+                                <span class="badge @(item.Type == FinanceTracker.Models.TransactionType.Income ? "bg-success" : "bg-danger")">
+                                    @(item.Type == FinanceTracker.Models.TransactionType.Income ? "Доход" : "Расход")
+                                </span>
+                            </td>
+                            <td>@item.Category?.Name</td>
+                            <td class="text-end fw-bold">@item.Amount.ToString("C")</td>
+                            <td>
+                                @switch (item.Recurrence)
+                                {
+                                    case FinanceTracker.Models.RecurrenceType.Daily:
+                                        <span>Ежедневно</span>
+                                        break;
+                                    case FinanceTracker.Models.RecurrenceType.Weekly:
+                                        <span>Еженедельно</span>
+                                        break;
+                                    case FinanceTracker.Models.RecurrenceType.Monthly:
+                                        <span>Ежемесячно</span>
+                                        break;
+                                    case FinanceTracker.Models.RecurrenceType.Yearly:
+                                        <span>Ежегодно</span>
+                                        break;
+                                }
+                            </td>
+                            <td>@item.NextDate.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge bg-success">Активен</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">На паузе</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Изменить</a>
+
+                                <form asp-action="ToggleActive" asp-route-id="@item.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">
+                                        @(item.IsActive ? "Пауза" : "Возобновить")
+                                    </button>
+                                </form>
+
+                                <form asp-action="RunNow" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Создать транзакцию сейчас?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Создать сейчас</button>
+                                </form>
+
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Удалить шаблон? Уже созданные транзакции останутся.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

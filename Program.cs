@@ -1,8 +1,9 @@
 using FinanceTracker.Data;
 using FinanceTracker.Models;
-using Microsoft.AspNetCore.HttpOverrides;   // <-- добавлено
+using Microsoft.AspNetCore.HttpOverrides;   
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using FinanceTracker.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,8 @@ builder.Services.AddControllersWithViews();
 // 2. Настраиваем базу данных
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddHostedService<RecurringTransactionsWorker>();
 
 // 2. Identity
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>

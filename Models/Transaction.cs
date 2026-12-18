@@ -34,4 +34,6 @@ public class Transaction
     // Направление перевода (только для Type = Transfer)
     [Display(Name = "Направление перевода")]
     public TransferDirection TransferDirection { get; set; } = TransferDirection.None;
+
+    public int? RecurringTransactionId { get; set; }   // Регулярные транзакции
 }
