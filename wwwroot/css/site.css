@@ -75,3 +75,13 @@ body {
         flex-direction: column;
         justify-content: space-between;
     }
+/* Карточки-ссылки: курсор-рука */
+a .card-hover,
+a.card-hover {
+    cursor: pointer;
+}
+
+/* Для карточки сбережений: ссылка внутри — тоже курсор */
+.savings-card a {
+    cursor: pointer;
+}

@@ -37,48 +37,74 @@
 
     <!-- Карточки с итогами -->
     <div class="row mb-4 transactions-cards">
+        <!-- Доходы: ссылка с typeFilter=Income -->
         <div class="col-md-3">
-            <div class="card text-white bg-success mb-3 card-hover">
-                <div class="card-body">
-                    <h5 class="card-title">Доходы за период</h5>
-                    <h3 class="mb-0">@Model.TotalIncome.ToString("C")</h3>
+            <a asp-action="Index"
+               asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
+               asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
+               asp-route-typeFilter="Income"
+               asp-route-pageSize="@Model.PageSize"
+               class="text-decoration-none">
+                <div class="card text-white bg-success mb-3 card-hover">
+                    <div class="card-body">
+                        <h5 class="card-title">Доходы за период</h5>
+                        <h3 class="mb-0">@Model.TotalIncome.ToString("C")</h3>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
+
+        <!-- Расходы: ссылка с typeFilter=Expense -->
         <div class="col-md-3">
-            <div class="card text-white bg-danger mb-3 card-hover">
-                <div class="card-body">
-                    <h5 class="card-title">Расходы за период</h5>
-                    <h3 class="mb-0">@Model.TotalExpense.ToString("C")</h3>
+            <a asp-action="Index"
+               asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
+               asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
+               asp-route-typeFilter="Expense"
+               asp-route-pageSize="@Model.PageSize"
+               class="text-decoration-none">
+                <div class="card text-white bg-danger mb-3 card-hover">
+                    <div class="card-body">
+                        <h5 class="card-title">Расходы за период</h5>
+                        <h3 class="mb-0">@Model.TotalExpense.ToString("C")</h3>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
+
+        <!-- Баланс: сброс фильтра (показать все) -->
         <div class="col-md-3">
-            <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3 card-hover">
-                <div class="card-body">
-                    <h5 class="card-title">Баланс за период</h5>
-                    <h3 class="mb-0">@Model.Balance.ToString("C")</h3>
+            <a asp-action="Index"
+               asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
+               asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
+               asp-route-pageSize="@Model.PageSize"
+               class="text-decoration-none">
+                <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3 card-hover">
+                    <div class="card-body">
+                        <h5 class="card-title">Баланс за период</h5>
+                        <h3 class="mb-0">@Model.Balance.ToString("C")</h3>
+                    </div>
                 </div>
-            </div>
+            </a>
         </div>
+
+        <!-- Сбережения: ссылка на /Savings + кнопки ⬆/⬇ -->
         <div class="col-md-3">
             <div class="card text-white bg-primary mb-3 card-hover savings-card">
                 <div class="card-body position-relative">
-                    <h5 class="card-title">💰 Сбережения</h5>
-                    <h3 class="mb-0">@Model.TotalSavings.ToString("C")</h3>
-
-                    <!-- Кнопки справа от суммы, появляются при наведении -->
+                    <a asp-controller="Savings" asp-action="Index"
+                       class="text-white text-decoration-none d-block">
+                        <h5 class="card-title">💰 Сбережения</h5>
+                        <h3 class="mb-0">@Model.TotalSavings.ToString("C")</h3>
+                    </a>
                     <div class="savings-actions">
                         <button type="button" class="btn btn-sm btn-light savings-btn"
                                 data-bs-toggle="modal" data-bs-target="#savingsModal"
-                                data-direction="ToSavings"
-                                title="Пополнить сбережения">
+                                data-direction="ToSavings" title="Пополнить сбережения">
                             ⬆
                         </button>
                         <button type="button" class="btn btn-sm btn-light savings-btn"
                                 data-bs-toggle="modal" data-bs-target="#savingsModal"
-                                data-direction="FromSavings"
-                                title="Снять со сбережений">
+                                data-direction="FromSavings" title="Снять со сбережений">
                             ⬇
                         </button>
                     </div>
@@ -119,6 +145,7 @@
         </div>
         <div class="col-md-2 d-flex align-items-end">
             <button type="submit" class="btn btn-outline-primary w-100">Применить</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Сбросить фильтры">✖</a>
         </div>
     </form>
 
