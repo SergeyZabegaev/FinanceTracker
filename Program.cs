@@ -16,6 +16,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddHostedService<RecurringTransactionsWorker>();
 
+builder.Services.AddScoped<CsvImportService>();
+
 // 2. Identity
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {

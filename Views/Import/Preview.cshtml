@@ -1,0 +1,76 @@
+﻿@model FinanceTracker.ViewModels.ImportViewModel
+@{
+    ViewData["Title"] = "Предпросмотр импорта";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📥 Предпросмотр импорта</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">← Загрузить другой файл</a>
+    </div>
+
+    <p class="text-muted">Файл: <strong>@Model.FileName</strong>. Проверьте строки и при необходимости измените категории или снимите галочки.</p>
+
+    <form asp-action="Confirm" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="fileName" value="@Model.FileName" />
+
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Вкл.</th>
+                        <th>Дата</th>
+                        <th>Тип</th>
+                        <th class="text-end">Сумма</th>
+                        <th>Описание</th>
+                        <th>Категория</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Rows.Count; i++)
+                    {
+                        var row = Model.Rows[i];
+                        <tr>
+                            <td class="text-center">
+                                <input type="checkbox" name="rows[@i].Include" value="true" checked="@row.Include" />
+                                <input type="hidden" name="rows[@i].Include" value="false" />
+                            </td>
+                            <td>
+                                <input type="date" name="rows[@i].Date" value="@row.Date.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                            </td>
+                            <td>
+                                <select name="rows[@i].Type" class="form-select form-select-sm">
+                                    <option value="Income" selected="@(row.Type == FinanceTracker.Models.TransactionType.Income)">Доход</option>
+                                    <option value="Expense" selected="@(row.Type == FinanceTracker.Models.TransactionType.Expense)">Расход</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" name="rows[@i].Amount" value="@row.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm text-end" />
+                            </td>
+                            <td>
+                                <input type="text" name="rows[@i].Description" value="@row.Description" class="form-control form-control-sm" />
+                            </td>
+                            <td>
+                                <select name="rows[@i].CategoryId" class="form-select form-select-sm">
+                                    <option value="">— без категории —</option>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <option value="@cat.Id" selected="@(row.CategoryId == cat.Id)">
+                                            @cat.Name (@(cat.Type == FinanceTracker.Models.TransactionType.Income ? "доход" : "расход"))
+                                        </option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+            <a asp-action="Index" class="btn btn-secondary">Отмена</a>
+            <button type="submit" class="btn btn-primary">Импортировать выбранные</button>
+        </div>
+    </form>
+</div>

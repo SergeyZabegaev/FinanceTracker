@@ -30,6 +30,7 @@
                asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                asp-route-typeFilter="@Model.TypeFilter"
                class="btn btn-outline-success">📥 Экспорт в CSV</a>
+            <a asp-controller="Import" asp-action="Index" class="btn btn-outline-primary">📤 Импорт CSV</a>
             <a asp-action="Create" class="btn btn-primary">+ Добавить операцию</a>
         </div>
     </div>
