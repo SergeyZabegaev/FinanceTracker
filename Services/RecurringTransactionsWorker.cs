@@ -6,8 +6,11 @@ namespace FinanceTracker.Services;
 
 public class RecurringTransactionsWorker : BackgroundService
 {
+    private const int MaxCatchUpPerRun = 100;
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<RecurringTransactionsWorker> _logger;
+    private static readonly SemaphoreSlim _gate = new(1, 1);
 
     public RecurringTransactionsWorker(
         IServiceScopeFactory scopeFactory,
@@ -19,10 +22,8 @@ public class RecurringTransactionsWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // При старте — сразу проверяем (если приложение было выключено, а NextDate прошёл)
         await ProcessDueAsync(stoppingToken);
 
-        // Далее — раз в сутки
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -40,6 +41,12 @@ public class RecurringTransactionsWorker : BackgroundService
 
     private async Task ProcessDueAsync(CancellationToken ct)
     {
+        if (!await _gate.WaitAsync(0, ct))
+        {
+            _logger.LogInformation("RecurringTransactionsWorker: previous run still in progress, skipping");
+            return;
+        }
+
         try
         {
             using var scope = _scopeFactory.CreateScope();
@@ -53,10 +60,15 @@ public class RecurringTransactionsWorker : BackgroundService
 
             if (!due.Any()) return;
 
+            int totalCreated = 0;
+
             foreach (var r in due)
             {
-                // Создаём транзакции за все пропущенные даты (пока NextDate <= today)
-                while (r.NextDate <= today && (r.EndDate == null || r.NextDate <= r.EndDate))
+                int created = 0;
+
+                while (r.NextDate <= today
+                       && (r.EndDate == null || r.NextDate <= r.EndDate)
+                       && created < MaxCatchUpPerRun)
                 {
                     var tx = new Transaction
                     {
@@ -70,18 +82,31 @@ public class RecurringTransactionsWorker : BackgroundService
                     };
 
                     context.Transactions.Add(tx);
-
-                    // Сдвигаем NextDate
                     r.NextDate = CalculateNextDate(r);
+                    created++;
                 }
+
+                if (created == MaxCatchUpPerRun)
+                {
+                    _logger.LogWarning(
+                        "RecurringTransaction {Id}: reached catch-up limit ({Limit}) for this run; remaining will be processed next time",
+                        r.Id, MaxCatchUpPerRun);
+                }
+
+                totalCreated += created;
             }
 
             await context.SaveChangesAsync(ct);
-            _logger.LogInformation("Recurring transactions processed: {Count}", due.Count);
+            _logger.LogInformation("Recurring transactions processed: {Templates}, created: {Created}",
+                due.Count, totalCreated);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while processing recurring transactions");
+        }
+        finally
+        {
+            _gate.Release();
         }
     }
 
@@ -95,21 +120,27 @@ public class RecurringTransactionsWorker : BackgroundService
                 return baseDate.AddDays(1);
 
             case RecurrenceType.Weekly:
+                if (r.DayOfPeriod.HasValue && r.DayOfPeriod.Value >= 0 && r.DayOfPeriod.Value <= 6)
+                {
+                    var targetDay = (DayOfWeek)r.DayOfPeriod.Value;
+                    var daysAhead = ((int)targetDay - (int)baseDate.DayOfWeek + 7) % 7;
+                    if (daysAhead == 0) daysAhead = 7;
+                    return baseDate.AddDays(daysAhead);
+                }
                 return baseDate.AddDays(7);
 
             case RecurrenceType.Monthly:
-                // Если DayOfPeriod задан — ставим его в следующем месяце (с учётом конца месяца)
                 var nextMonth = new DateTime(baseDate.Year, baseDate.Month, 1).AddMonths(1);
-                int day = r.DayOfPeriod ?? baseDate.Day;
+                int day = r.DayOfPeriod ?? r.StartDate.Day;
                 int daysInMonth = DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month);
                 return new DateTime(nextMonth.Year, nextMonth.Month, Math.Min(day, daysInMonth));
 
             case RecurrenceType.Yearly:
                 var nextYear = baseDate.AddYears(1);
-                // Учитываем 29 февраля
-                int dayY = r.DayOfPeriod ?? baseDate.Day;
-                int daysInMonthY = DateTime.DaysInMonth(nextYear.Year, baseDate.Month);
-                return new DateTime(nextYear.Year, baseDate.Month, Math.Min(dayY, daysInMonthY));
+                int dayY = r.DayOfPeriod ?? r.StartDate.Day;
+                int monthY = r.StartDate.Month;
+                int daysInMonthY = DateTime.DaysInMonth(nextYear.Year, monthY);
+                return new DateTime(nextYear.Year, monthY, Math.Min(dayY, daysInMonthY));
 
             default:
                 return baseDate.AddMonths(1);
