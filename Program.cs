@@ -1,9 +1,11 @@
 using FinanceTracker.Data;
 using FinanceTracker.Models;
-using Microsoft.AspNetCore.HttpOverrides;   
+using FinanceTracker.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using FinanceTracker.Services;
+
+System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,11 +16,11 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// 3. Наши сервисы
 builder.Services.AddHostedService<RecurringTransactionsWorker>();
-
 builder.Services.AddScoped<CsvImportService>();
 
-// 2. Identity
+// 4. Identity
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
     options.SignIn.RequireConfirmedAccount = false;
@@ -32,9 +34,15 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 
 builder.Services.AddRazorPages();   // нужно для страниц Identity (Login/Register)
 
+// 5. Лимит размера формы (для импорта CSV)
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
+{
+    o.MultipartBodyLengthLimit = 5 * 1024 * 1024; // 5 МБ
+});
+
 var app = builder.Build();
 
-// 3. Автоматическое создание базы данных при запуске
+// 6. Автоматическое создание базы данных при запуске
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -45,7 +53,7 @@ using (var scope = app.Services.CreateScope())
         await roleManager.CreateAsync(new IdentityRole("Admin"));
 }
 
-// 4. Настройка конвейера обработки запросов (Middleware)
+// 7. Настройка конвейера обработки запросов (Middleware)
 
 // ВАЖНО: обработка forwarded headers должна идти ПЕРВОЙ,
 // до UseHttpsRedirection, UseAuthentication и UseAuthorization,

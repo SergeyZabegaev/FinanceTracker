@@ -21,6 +21,14 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
+    @if (TempData["ImportSkipped"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <strong>Пропущенные строки:</strong>
+            <pre class="mb-0" style="white-space: pre-wrap;">@TempData["ImportSkipped"]</pre>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>📊 Мои финансы</h2>
@@ -44,7 +52,8 @@
                asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                asp-route-typeFilter="Income"
                asp-route-pageSize="@Model.PageSize"
-               class="text-decoration-none">
+               class="text-decoration-none"
+               title="Показать только доходы">
                 <div class="card text-white bg-success mb-3 card-hover">
                     <div class="card-body">
                         <h5 class="card-title">Доходы за период</h5>
@@ -61,7 +70,8 @@
                asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                asp-route-typeFilter="Expense"
                asp-route-pageSize="@Model.PageSize"
-               class="text-decoration-none">
+               class="text-decoration-none"
+               title="Показать только расходы">
                 <div class="card text-white bg-danger mb-3 card-hover">
                     <div class="card-body">
                         <h5 class="card-title">Расходы за период</h5>
@@ -77,7 +87,8 @@
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                asp-route-pageSize="@Model.PageSize"
-               class="text-decoration-none">
+               class="text-decoration-none"
+               title="Сбросить фильтр и показать все операции">
                 <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3 card-hover">
                     <div class="card-body">
                         <h5 class="card-title">Баланс за период</h5>
@@ -92,7 +103,8 @@
             <div class="card text-white bg-primary mb-3 card-hover savings-card">
                 <div class="card-body position-relative">
                     <a asp-controller="Savings" asp-action="Index"
-                       class="text-white text-decoration-none d-block">
+                       class="text-white text-decoration-none d-block"
+                       title="Перейти к сбережениям">
                         <h5 class="card-title">💰 Сбережения</h5>
                         <h3 class="mb-0">@Model.TotalSavings.ToString("C")</h3>
                     </a>
@@ -143,8 +155,8 @@
                 <option value="100" selected="@(Model.PageSize == 100)">100</option>
             </select>
         </div>
-        <div class="col-md-2 d-flex align-items-end">
-            <button type="submit" class="btn btn-outline-primary w-100">Применить</button>
+        <div class="col-md-2 d-flex align-items-end gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1">Применить</button>
             <a asp-action="Index" class="btn btn-outline-secondary" title="Сбросить фильтры">✖</a>
         </div>
     </form>

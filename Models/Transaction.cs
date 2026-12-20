@@ -20,7 +20,6 @@ public class Transaction
     [Display(Name = "Тип операции")]
     public TransactionType Type { get; set; }
 
-    // Категория необязательна: для перевода она не нужна
     [Display(Name = "Категория")]
     public int? CategoryId { get; set; }
 
@@ -31,9 +30,12 @@ public class Transaction
 
     public string? UserId { get; set; }
 
-    // Направление перевода (только для Type = Transfer)
     [Display(Name = "Направление перевода")]
     public TransferDirection TransferDirection { get; set; } = TransferDirection.None;
 
-    public int? RecurringTransactionId { get; set; }   // Регулярные транзакции
+    public int? RecurringTransactionId { get; set; }
+
+    // Метаданные импорта CSV
+    public Guid? ImportBatchId { get; set; }
+    public string? ImportRowHash { get; set; }
 }

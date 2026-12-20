@@ -308,6 +308,12 @@ namespace FinanceTracker.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ImportBatchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImportRowHash")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("RecurringTransactionId")
                         .HasColumnType("INTEGER");
 
