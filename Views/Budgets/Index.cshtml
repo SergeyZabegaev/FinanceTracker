@@ -19,7 +19,7 @@
     </div>
 
     <!-- Переключатель месяца -->
-    <form method="get" asp-action="Index" class="row g-2 mb-4 p-3 bg-light rounded">
+    <form method="get" asp-action="Index" class="row g-2 mb-4 p-3 bg-body-tertiary rounded">
         <div class="col-md-3">
             <label class="form-label">Месяц:</label>
             <select name="month" class="form-select">
@@ -46,7 +46,7 @@
     <!-- Сводка -->
     <div class="row mb-4">
         <div class="col-md-6">
-            <div class="card bg-light">
+            <div class="card bg-body-tertiary">
                 <div class="card-body">
                     <h5>Общий лимит</h5>
                     <h3>@Model.TotalLimit.ToString("C")</h3>
@@ -54,7 +54,7 @@
             </div>
         </div>
         <div class="col-md-6">
-            <div class="card @(Model.TotalSpent > Model.TotalLimit ? "bg-warning" : "bg-light")">
+            <div class="card @(Model.TotalSpent > Model.TotalLimit ? "bg-warning" : "bg-body-tertiary")">
                 <div class="card-body">
                     <h5>Израсходовано</h5>
                     <h3>@Model.TotalSpent.ToString("C")</h3>
