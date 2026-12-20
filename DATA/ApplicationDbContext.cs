@@ -20,23 +20,24 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         base.OnModelCreating(modelBuilder);   // <-- ОБЯЗАТЕЛЬНО: настройка Identity-таблиц
 
         // Начальные данные (Сидинг) категорий
+        // Начальные данные (Сидинг) категорий
         modelBuilder.Entity<Category>().HasData(
-            // Доходы
-            new Category { Id = 1, Name = "Зарплата", Type = TransactionType.Income },
-            new Category { Id = 2, Name = "Фриланс", Type = TransactionType.Income },
-            new Category { Id = 7, Name = "Подарки", Type = TransactionType.Income },
-            new Category { Id = 8, Name = "Проценты по вкладам", Type = TransactionType.Income },
+            // Доходы (системные)
+            new Category { Id = 1, Name = "Зарплата", Type = TransactionType.Income, IsSystem = true },
+            new Category { Id = 2, Name = "Фриланс", Type = TransactionType.Income, IsSystem = true },
+            new Category { Id = 7, Name = "Подарки", Type = TransactionType.Income, IsSystem = true },
+            new Category { Id = 8, Name = "Проценты по вкладам", Type = TransactionType.Income, IsSystem = true },
 
-            // Расходы
-            new Category { Id = 3, Name = "Продукты", Type = TransactionType.Expense },
-            new Category { Id = 4, Name = "Транспорт", Type = TransactionType.Expense },
-            new Category { Id = 5, Name = "Развлечения", Type = TransactionType.Expense },
-            new Category { Id = 6, Name = "Коммунальные услуги", Type = TransactionType.Expense },
-            new Category { Id = 9, Name = "Аренда", Type = TransactionType.Expense },
-            new Category { Id = 10, Name = "Одежда", Type = TransactionType.Expense },
-            new Category { Id = 11, Name = "Здоровье", Type = TransactionType.Expense },
-            new Category { Id = 12, Name = "Образование", Type = TransactionType.Expense },
-            new Category { Id = 13, Name = "Подписки", Type = TransactionType.Expense }
+            // Расходы (системные)
+            new Category { Id = 3, Name = "Продукты", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 4, Name = "Транспорт", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 5, Name = "Развлечения", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 6, Name = "Коммунальные услуги", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 9, Name = "Аренда", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 10, Name = "Одежда", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 11, Name = "Здоровье", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 12, Name = "Образование", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 13, Name = "Подписки", Type = TransactionType.Expense, IsSystem = true }
         );
 
         // === Бюджеты ===

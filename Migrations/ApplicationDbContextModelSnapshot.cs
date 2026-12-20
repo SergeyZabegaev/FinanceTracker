@@ -118,6 +118,9 @@ namespace FinanceTracker.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -136,78 +139,91 @@ namespace FinanceTracker.Migrations
                         new
                         {
                             Id = 1,
+                            IsSystem = true,
                             Name = "Зарплата",
                             Type = 0
                         },
                         new
                         {
                             Id = 2,
+                            IsSystem = true,
                             Name = "Фриланс",
                             Type = 0
                         },
                         new
                         {
                             Id = 7,
+                            IsSystem = true,
                             Name = "Подарки",
                             Type = 0
                         },
                         new
                         {
                             Id = 8,
+                            IsSystem = true,
                             Name = "Проценты по вкладам",
                             Type = 0
                         },
                         new
                         {
                             Id = 3,
+                            IsSystem = true,
                             Name = "Продукты",
                             Type = 1
                         },
                         new
                         {
                             Id = 4,
+                            IsSystem = true,
                             Name = "Транспорт",
                             Type = 1
                         },
                         new
                         {
                             Id = 5,
+                            IsSystem = true,
                             Name = "Развлечения",
                             Type = 1
                         },
                         new
                         {
                             Id = 6,
+                            IsSystem = true,
                             Name = "Коммунальные услуги",
                             Type = 1
                         },
                         new
                         {
                             Id = 9,
+                            IsSystem = true,
                             Name = "Аренда",
                             Type = 1
                         },
                         new
                         {
                             Id = 10,
+                            IsSystem = true,
                             Name = "Одежда",
                             Type = 1
                         },
                         new
                         {
                             Id = 11,
+                            IsSystem = true,
                             Name = "Здоровье",
                             Type = 1
                         },
                         new
                         {
                             Id = 12,
+                            IsSystem = true,
                             Name = "Образование",
                             Type = 1
                         },
                         new
                         {
                             Id = 13,
+                            IsSystem = true,
                             Name = "Подписки",
                             Type = 1
                         });

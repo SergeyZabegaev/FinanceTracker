@@ -1,0 +1,44 @@
+﻿@model FinanceTracker.Models.Category
+@{
+    ViewData["Title"] = "Редактировать категорию";
+}
+
+<div class="container mt-4">
+    <h2>Редактировать категорию</h2>
+    <hr />
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Edit">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">Название категории</label>
+                    <input asp-for="Name" class="form-control" />
+                    <small class="form-text text-muted">Название должно быть уникальным для вашего типа операции.</small>
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Type" class="form-label">Тип операции</label>
+                    <select asp-for="Type" class="form-select">
+                        <option value="Income">Доход</option>
+                        <option value="Expense">Расход</option>
+                    </select>
+                    <span asp-validation-for="Type" class="text-danger"></span>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                    <a asp-action="Index" class="btn btn-secondary">Назад к списку</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

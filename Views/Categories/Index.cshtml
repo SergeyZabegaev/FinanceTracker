@@ -11,7 +11,10 @@
 
     @if (TempData["ErrorMessage"] != null)
     {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
     }
 
     <div class="card">
@@ -28,16 +31,33 @@
                     @foreach (var item in Model)
                     {
                         <tr>
-                            <td>@item.Name</td>
+                            <td>
+                                @item.Name
+                                @if (item.IsSystem)
+                                {
+                                    <span class="badge bg-secondary ms-1">системная</span>
+                                }
+                            </td>
                             <td>
                                 <span class="badge @(item.Type == FinanceTracker.Models.TransactionType.Income ? "bg-success" : "bg-danger")">
                                     @(item.Type == FinanceTracker.Models.TransactionType.Income ? "Доход" : "Расход")
                                 </span>
                             </td>
                             <td class="text-end">
-                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Вы уверены? Если есть привязанные операции, удаление будет заблокировано.');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
-                                </form>
+                                @if (!item.IsSystem)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-secondary">Изменить</a>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Вы уверены? Если есть привязанные операции, удаление будет заблокировано.');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">системная</span>
+                                }
                             </td>
                         </tr>
                     }
