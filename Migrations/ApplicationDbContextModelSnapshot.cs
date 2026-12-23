@@ -226,6 +226,34 @@ namespace FinanceTracker.Migrations
                             IsSystem = true,
                             Name = "Подписки",
                             Type = 1
+                        },
+                        new
+                        {
+                            Id = 14,
+                            IsSystem = true,
+                            Name = "Мобильная связь",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 15,
+                            IsSystem = true,
+                            Name = "Интернет",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 16,
+                            IsSystem = true,
+                            Name = "Маркетплейсы",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 17,
+                            IsSystem = true,
+                            Name = "Кафе и рестораны",
+                            Type = 1
                         });
                 });
 

@@ -37,7 +37,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             new Category { Id = 10, Name = "Одежда", Type = TransactionType.Expense, IsSystem = true },
             new Category { Id = 11, Name = "Здоровье", Type = TransactionType.Expense, IsSystem = true },
             new Category { Id = 12, Name = "Образование", Type = TransactionType.Expense, IsSystem = true },
-            new Category { Id = 13, Name = "Подписки", Type = TransactionType.Expense, IsSystem = true }
+            new Category { Id = 13, Name = "Подписки", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 14, Name = "Мобильная связь", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 15, Name = "Интернет", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 16, Name = "Маркетплейсы", Type = TransactionType.Expense, IsSystem = true },
+            new Category { Id = 17, Name = "Кафе и рестораны", Type = TransactionType.Expense, IsSystem = true }
         );
 
         // === Бюджеты ===
