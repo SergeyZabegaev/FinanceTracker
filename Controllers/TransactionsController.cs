@@ -37,18 +37,25 @@ public class TransactionsController : Controller
 
     // GET: Transactions
     public async Task<IActionResult> Index(
-        DateTime? startDate,
-        DateTime? endDate,
-        string? typeFilter,
-        int? tagFilter,
-        string? search,
-        int? categoryFilter,
-        decimal? minAmount,
-        decimal? maxAmount,
-        int page = 1,
-        int pageSize = 20)
+    DateTime? startDate,
+    DateTime? endDate,
+    string? typeFilter,
+    int? tagFilter,
+    string? search,
+    int? categoryFilter,
+    decimal? minAmount,
+    decimal? maxAmount,
+    int? year,
+    int page = 1,
+    int pageSize = 20)
     {
         var userId = _userManager.GetUserId(User);
+        if (year.HasValue)
+        {
+            var m = startDate?.Month ?? DateTime.Today.Month;
+            startDate = new DateTime(year.Value, m, 1);
+            endDate = new DateTime(year.Value, m, DateTime.DaysInMonth(year.Value, m));
+        }
 
         var vm = await _queryService.GetIndexAsync(
             userId, startDate, endDate, typeFilter, tagFilter,
