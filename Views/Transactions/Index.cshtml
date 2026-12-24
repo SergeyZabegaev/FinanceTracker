@@ -3,6 +3,7 @@
     ViewData["Title"] = "Учет финансов";
     var T = FinanceTracker.Models.TransactionType.Transfer;
     var D = FinanceTracker.Models.TransferDirection.ToSavings;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
 
 <div class="container mt-4">
@@ -38,6 +39,10 @@
                asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                asp-route-typeFilter="@Model.TypeFilter"
                asp-route-tagFilter="@Model.TagFilter"
+               asp-route-search="@Model.Search"
+               asp-route-categoryFilter="@Model.CategoryFilter"
+               asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+               asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                class="btn btn-outline-success">📥 Экспорт в CSV</a>
             <a asp-controller="Import" asp-action="Index" class="btn btn-outline-primary">📤 Импорт CSV</a>
             <a asp-action="Create" class="btn btn-primary">+ Добавить операцию</a>
@@ -128,6 +133,7 @@
 
     <!-- Форма фильтрации -->
     <form method="get" asp-action="Index" class="row g-3 mb-4 p-3 bg-body-tertiary rounded">
+        <!-- Строка 1: даты, тип, тег -->
         <div class="col-md-2">
             <label class="form-label">С даты:</label>
             <input type="date" name="startDate" class="form-control"
@@ -169,6 +175,33 @@
         <div class="col-md-2 d-flex align-items-end gap-2">
             <button type="submit" class="btn btn-outline-primary flex-grow-1">Применить</button>
             <a asp-action="Index" class="btn btn-outline-secondary" title="Сбросить фильтры">✖</a>
+        </div>
+
+        <!-- Строка 2: поиск, категория, сумма от/до -->
+        <div class="col-md-4">
+            <label class="form-label">Поиск по описанию:</label>
+            <input type="text" name="search" class="form-control"
+                   value="@Model.Search" placeholder="Например: Пятёрочка" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Категория:</label>
+            <select name="categoryFilter" class="form-select">
+                <option value="">Все категории</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Id" selected="@(Model.CategoryFilter == cat.Id)">@cat.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Сумма от:</label>
+            <input type="number" step="0.01" name="minAmount" class="form-control"
+                   value="@(Model.MinAmount?.ToString("0.00", inv))" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Сумма до:</label>
+            <input type="number" step="0.01" name="maxAmount" class="form-control"
+                   value="@(Model.MaxAmount?.ToString("0.00", inv))" />
         </div>
     </form>
 
@@ -257,6 +290,10 @@
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
                        asp-route-tagFilter="@Model.TagFilter"
+                       asp-route-search="@Model.Search"
+                       asp-route-categoryFilter="@Model.CategoryFilter"
+                       asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                       asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                        asp-route-pageSize="@Model.PageSize"
                        asp-route-page="@(Model.Page - 1)">← Назад</a>
                 </li>
@@ -268,6 +305,10 @@
                            asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                            asp-route-typeFilter="@Model.TypeFilter"
                            asp-route-tagFilter="@Model.TagFilter"
+                           asp-route-search="@Model.Search"
+                           asp-route-categoryFilter="@Model.CategoryFilter"
+                           asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                           asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                            asp-route-pageSize="@Model.PageSize"
                            asp-route-page="@i">@i</a>
                     </li>
@@ -278,6 +319,10 @@
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
                        asp-route-tagFilter="@Model.TagFilter"
+                       asp-route-search="@Model.Search"
+                       asp-route-categoryFilter="@Model.CategoryFilter"
+                       asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                       asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                        asp-route-pageSize="@Model.PageSize"
                        asp-route-page="@(Model.Page + 1)">Вперёд →</a>
                 </li>

@@ -19,6 +19,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // 3. Наши сервисы
 builder.Services.AddHostedService<RecurringTransactionsWorker>();
 builder.Services.AddScoped<CsvImportService>();
+builder.Services.AddScoped<TransactionQueryService>();
+builder.Services.AddScoped<TransactionService>();
+builder.Services.AddScoped<TransferService>();
+builder.Services.AddScoped<CsvExportService>();
 
 // 4. Identity
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
