@@ -11,6 +11,9 @@ public class TransactionsIndexViewModel
     public DateTime EndDate { get; set; }
     public string? TypeFilter { get; set; }
 
+    public List<Tag> Tags { get; set; } = new();
+    public int? TagFilter { get; set; }
+
     // Итоги за весь период
     public decimal TotalIncome { get; set; }
     public decimal TotalExpense { get; set; }

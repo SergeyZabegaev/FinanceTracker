@@ -1,6 +1,16 @@
 ﻿@model FinanceTracker.Models.Transaction
 @{
     ViewData["Title"] = "Редактировать операцию";
+    var selectedTagsJson = System.Text.Json.JsonSerializer.Serialize(
+        ((List<int>)ViewBag.SelectedTagIds ?? new List<int>())
+            .Select(id => new
+            {
+                id,
+                name = ((IEnumerable<FinanceTracker.Models.Tag>)ViewBag.Tags)
+                    .FirstOrDefault(t => t.Id == id)?.Name ?? ""
+            })
+            .Where(x => !string.IsNullOrEmpty(x.name))
+            .ToList());
 }
 
 <div class="container mt-4">
@@ -8,7 +18,8 @@
     <hr />
     <div class="row">
         <div class="col-md-6">
-            <form asp-action="Edit">
+            <form asp-action="Edit" data-selected-tags="@selectedTagsJson">
+
                 <input type="hidden" asp-for="Id" />
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
@@ -59,6 +70,21 @@
                     <input asp-for="Description" class="form-control" />
                 </div>
 
+                <!-- Теги -->
+                <div class="mb-3">
+                    <label class="form-label">Теги (необязательно)</label>
+
+                    <div id="selectedTags" class="d-flex flex-wrap mb-2"></div>
+
+                    <div class="position-relative">
+                        <input type="text" id="tagInput" class="form-control"
+                               placeholder="Введите тег и нажмите Enter" autocomplete="off" />
+                        <div id="tagSuggestions" class="list-group position-absolute w-100"
+                             style="z-index: 1000; display:none;"></div>
+                    </div>
+                    <small class="form-text text-muted">Введите тег и нажмите Enter, чтобы добавить. Если тега нет — он создастся.</small>
+                </div>
+
                 <div class="d-grid gap-2">
                     <button type="submit" class="btn btn-primary">Сохранить изменения</button>
                     <a asp-action="Index" class="btn btn-secondary">Назад к списку</a>
@@ -73,4 +99,5 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <script src="~/js/transactions-form.js" asp-append-version="true"></script>
+    <script src="~/js/tags-inline.js" asp-append-version="true"></script>
 }

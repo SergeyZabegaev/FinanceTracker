@@ -37,6 +37,7 @@
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                asp-route-typeFilter="@Model.TypeFilter"
+               asp-route-tagFilter="@Model.TagFilter"
                class="btn btn-outline-success">📥 Экспорт в CSV</a>
             <a asp-controller="Import" asp-action="Index" class="btn btn-outline-primary">📤 Импорт CSV</a>
             <a asp-action="Create" class="btn btn-primary">+ Добавить операцию</a>
@@ -45,7 +46,7 @@
 
     <!-- Карточки с итогами -->
     <div class="row mb-4 transactions-cards">
-        <!-- Доходы: ссылка с typeFilter=Income -->
+        <!-- Доходы -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -63,7 +64,7 @@
             </a>
         </div>
 
-        <!-- Расходы: ссылка с typeFilter=Expense -->
+        <!-- Расходы -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -81,7 +82,7 @@
             </a>
         </div>
 
-        <!-- Баланс: сброс фильтра (показать все) -->
+        <!-- Баланс -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -98,7 +99,7 @@
             </a>
         </div>
 
-        <!-- Сбережения: ссылка на /Savings + кнопки ⬆/⬇ -->
+        <!-- Сбережения -->
         <div class="col-md-3">
             <div class="card text-white bg-primary mb-3 card-hover savings-card">
                 <div class="card-body position-relative">
@@ -127,12 +128,12 @@
 
     <!-- Форма фильтрации -->
     <form method="get" asp-action="Index" class="row g-3 mb-4 p-3 bg-body-tertiary rounded">
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label">С даты:</label>
             <input type="date" name="startDate" class="form-control"
                    value="@Model.StartDate.ToString("yyyy-MM-dd")">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label">По дату:</label>
             <input type="date" name="endDate" class="form-control"
                    value="@Model.EndDate.ToString("yyyy-MM-dd")">
@@ -144,6 +145,16 @@
                 <option value="Income" selected="@(Model.TypeFilter == "Income")">Доходы</option>
                 <option value="Expense" selected="@(Model.TypeFilter == "Expense")">Расходы</option>
                 <option value="Transfer" selected="@(Model.TypeFilter == "Transfer")">Переводы</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Тег:</label>
+            <select name="tagFilter" class="form-select">
+                <option value="">Все теги</option>
+                @foreach (var tag in Model.Tags)
+                {
+                    <option value="@tag.Id" selected="@(Model.TagFilter == tag.Id)">@tag.Name</option>
+                }
             </select>
         </div>
         <div class="col-md-2">
@@ -170,6 +181,7 @@
                     <th>Тип</th>
                     <th>Категория</th>
                     <th>Описание</th>
+                    <th>Теги</th>
                     <th class="text-end">Сумма</th>
                     <th class="text-center">Действия</th>
                 </tr>
@@ -178,7 +190,7 @@
                 @if (!Model.Transactions.Any())
                 {
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Записей за выбранный период не найдено</td>
+                        <td colspan="7" class="text-center text-muted">Записей за выбранный период не найдено</td>
                     </tr>
                 }
                 @foreach (var item in Model.Transactions)
@@ -201,6 +213,15 @@
                         </td>
                         <td>@item.Category?.Name</td>
                         <td>@item.Description</td>
+                        <td>
+                            @if (item.TransactionTags != null && item.TransactionTags.Any())
+                            {
+                                @foreach (var tt in item.TransactionTags)
+                                {
+                                    <span class="badge bg-info text-dark me-1">@tt.Tag?.Name</span>
+                                }
+                            }
+                        </td>
                         <td class="text-end fw-bold @(item.Type == T ? "text-secondary" : (item.Type == FinanceTracker.Models.TransactionType.Income ? "text-success" : "text-danger"))">
                             @if (item.Type == T)
                             {
@@ -235,6 +256,7 @@
                        asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
+                       asp-route-tagFilter="@Model.TagFilter"
                        asp-route-pageSize="@Model.PageSize"
                        asp-route-page="@(Model.Page - 1)">← Назад</a>
                 </li>
@@ -245,6 +267,7 @@
                            asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                            asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                            asp-route-typeFilter="@Model.TypeFilter"
+                           asp-route-tagFilter="@Model.TagFilter"
                            asp-route-pageSize="@Model.PageSize"
                            asp-route-page="@i">@i</a>
                     </li>
@@ -254,6 +277,7 @@
                        asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
+                       asp-route-tagFilter="@Model.TagFilter"
                        asp-route-pageSize="@Model.PageSize"
                        asp-route-page="@(Model.Page + 1)">Вперёд →</a>
                 </li>

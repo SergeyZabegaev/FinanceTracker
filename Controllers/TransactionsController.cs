@@ -27,6 +27,7 @@ public class TransactionsController : Controller
         DateTime? startDate,
         DateTime? endDate,
         string? typeFilter,
+        int? tagFilter,
         int page = 1,
         int pageSize = 20)
     {
@@ -47,6 +48,11 @@ public class TransactionsController : Controller
             Enum.TryParse<TransactionType>(typeFilter, out var parsedType))
         {
             baseQuery = baseQuery.Where(t => t.Type == parsedType);
+        }
+
+        if (tagFilter.HasValue)
+        {
+            baseQuery = baseQuery.Where(t => t.TransactionTags.Any(tt => tt.TagId == tagFilter.Value));
         }
 
         var rawData = await baseQuery
@@ -74,6 +80,8 @@ public class TransactionsController : Controller
         var totalCount = await baseQuery.CountAsync();
 
         var transactions = await baseQuery
+            .Include(t => t.TransactionTags)
+            .ThenInclude(tt => tt.Tag)
             .OrderByDescending(t => t.Date)
             .ThenByDescending(t => t.Id)
             .Skip((page - 1) * pageSize)
@@ -86,6 +94,11 @@ public class TransactionsController : Controller
             Categories = await _context.Categories
                 .Where(c => c.UserId == userId || c.UserId == null)
                 .ToListAsync(),
+            Tags = await _context.Tags
+                .Where(t => t.UserId == userId)
+                .OrderBy(t => t.Name)
+                .ToListAsync(),
+            TagFilter = tagFilter,
             StartDate = startDate.Value,
             EndDate = endDate.Value,
             TypeFilter = typeFilter,
@@ -105,9 +118,16 @@ public class TransactionsController : Controller
     public async Task<IActionResult> Create()
     {
         var userId = _userManager.GetUserId(User);
+
         ViewBag.Categories = await _context.Categories
             .Where(c => c.UserId == userId || c.UserId == null)
             .ToListAsync();
+
+        ViewBag.Tags = await _context.Tags
+            .Where(t => t.UserId == userId)
+            .OrderBy(t => t.Name)
+            .ToListAsync();
+
         return View();
     }
 
@@ -115,7 +135,8 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction)
+        [Bind("Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction,
+        int[]? tagIds)
     {
         var userId = _userManager.GetUserId(User);
 
@@ -145,13 +166,39 @@ public class TransactionsController : Controller
         {
             transaction.UserId = userId;
             _context.Add(transaction);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync();  // чтобы получить transaction.Id
+
+            if (tagIds != null && tagIds.Any())
+            {
+                var distinctTagIds = tagIds.Distinct().ToList();
+                var allowedTagIds = await _context.Tags
+                    .Where(t => t.UserId == userId && distinctTagIds.Contains(t.Id))
+                    .Select(t => t.Id)
+                    .ToListAsync();
+
+                foreach (var tagId in allowedTagIds)
+                {
+                    _context.TransactionTags.Add(new TransactionTag
+                    {
+                        TransactionId = transaction.Id,
+                        TagId = tagId
+                    });
+                }
+                await _context.SaveChangesAsync();
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
         ViewBag.Categories = await _context.Categories
             .Where(c => c.UserId == userId || c.UserId == null)
             .ToListAsync();
+
+        ViewBag.Tags = await _context.Tags
+            .Where(t => t.UserId == userId)
+            .OrderBy(t => t.Name)
+            .ToListAsync();
+
         return View(transaction);
     }
 
@@ -162,12 +209,23 @@ public class TransactionsController : Controller
         var userId = _userManager.GetUserId(User);
 
         var transaction = await _context.Transactions
+            .Include(t => t.TransactionTags)
             .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
         if (transaction == null) return NotFound();
 
         ViewBag.Categories = await _context.Categories
             .Where(c => c.UserId == userId || c.UserId == null)
             .ToListAsync();
+
+        ViewBag.Tags = await _context.Tags
+            .Where(t => t.UserId == userId)
+            .OrderBy(t => t.Name)
+            .ToListAsync();
+
+        ViewBag.SelectedTagIds = transaction.TransactionTags
+            .Select(tt => tt.TagId)
+            .ToList();
+
         return View(transaction);
     }
 
@@ -175,7 +233,8 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
-        [Bind("Id,Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction)
+        [Bind("Id,Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction,
+        int[]? tagIds)
     {
         if (id != transaction.Id) return NotFound();
 
@@ -213,6 +272,33 @@ public class TransactionsController : Controller
                 transaction.UserId = userId;
                 _context.Update(transaction);
                 await _context.SaveChangesAsync();
+
+                // Удаляем старые привязки тегов
+                var oldLinks = await _context.TransactionTags
+                    .Where(tt => tt.TransactionId == transaction.Id)
+                    .ToListAsync();
+                _context.TransactionTags.RemoveRange(oldLinks);
+
+                // Добавляем новые (только принадлежащие пользователю)
+                if (tagIds != null && tagIds.Any())
+                {
+                    var distinctTagIds = tagIds.Distinct().ToList();
+                    var allowedTagIds = await _context.Tags
+                        .Where(t => t.UserId == userId && distinctTagIds.Contains(t.Id))
+                        .Select(t => t.Id)
+                        .ToListAsync();
+
+                    foreach (var tagId in allowedTagIds)
+                    {
+                        _context.TransactionTags.Add(new TransactionTag
+                        {
+                            TransactionId = transaction.Id,
+                            TagId = tagId
+                        });
+                    }
+                }
+
+                await _context.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -225,6 +311,14 @@ public class TransactionsController : Controller
         ViewBag.Categories = await _context.Categories
             .Where(c => c.UserId == userId || c.UserId == null)
             .ToListAsync();
+
+        ViewBag.Tags = await _context.Tags
+            .Where(t => t.UserId == userId)
+            .OrderBy(t => t.Name)
+            .ToListAsync();
+
+        ViewBag.SelectedTagIds = tagIds?.ToList() ?? new List<int>();
+
         return View(transaction);
     }
 
@@ -249,7 +343,8 @@ public class TransactionsController : Controller
     public async Task<IActionResult> ExportCsv(
         DateTime? startDate,
         DateTime? endDate,
-        string? typeFilter)
+        string? typeFilter,
+        int? tagFilter)
     {
         startDate ??= new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
         endDate ??= DateTime.Now;
@@ -258,6 +353,8 @@ public class TransactionsController : Controller
 
         var query = _context.Transactions
             .Include(t => t.Category)
+            .Include(t => t.TransactionTags)
+            .ThenInclude(tt => tt.Tag)
             .Where(t => t.UserId == userId)
             .Where(t => t.Date >= startDate && t.Date <= endDate);
 
@@ -267,13 +364,18 @@ public class TransactionsController : Controller
             query = query.Where(t => t.Type == parsedType);
         }
 
+        if (tagFilter.HasValue)
+        {
+            query = query.Where(t => t.TransactionTags.Any(tt => tt.TagId == tagFilter.Value));
+        }
+
         var transactions = await query
             .OrderByDescending(t => t.Date)
             .ThenByDescending(t => t.Id)
             .ToListAsync();
 
         var sb = new StringBuilder();
-        sb.AppendLine("Дата;Тип;Категория;Описание;Сумма");
+        sb.AppendLine("Дата;Тип;Категория;Описание;Теги;Сумма");
 
         foreach (var t in transactions)
         {
@@ -292,10 +394,15 @@ public class TransactionsController : Controller
                 .Replace(";", ",")
                 .Replace("\r", " ")
                 .Replace("\n", " ");
+
+            var tags = string.Join(", ", t.TransactionTags
+                .Select(tt => tt.Tag?.Name)
+                .Where(n => !string.IsNullOrEmpty(n)));
+
             var amount = t.Amount.ToString("0.00",
                 System.Globalization.CultureInfo.InvariantCulture);
 
-            sb.AppendLine($"{t.Date:yyyy-MM-dd};{type};{category};{description};{amount}");
+            sb.AppendLine($"{t.Date:yyyy-MM-dd};{type};{category};{description};{tags};{amount}");
         }
 
         var preamble = Encoding.UTF8.GetPreamble();
@@ -304,8 +411,8 @@ public class TransactionsController : Controller
 
         var fileName = $"transactions_{startDate:yyyyMMdd}_{endDate:yyyyMMdd}.csv";
         return File(bytes, "text/csv; charset=utf-8", fileName);
-        
     }
+
     // POST: Transactions/QuickTransfer
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -325,7 +432,6 @@ public class TransactionsController : Controller
 
         var userId = _userManager.GetUserId(User);
 
-        // Проверка: нельзя снять со сбережений больше, чем там есть
         if (direction == TransferDirection.FromSavings)
         {
             var rawTransfers = await _context.Transactions
@@ -370,6 +476,7 @@ public class TransactionsController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
     private bool TransactionExists(int id) =>
         _context.Transactions.Any(e => e.Id == id);
 }
