@@ -32,7 +32,7 @@
     }
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>📊 Мои финансы</h2>
+        <h4 class="mb-0">💳 Мои транзакции</h4>
         <div>
             <a asp-action="ExportCsv"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -48,7 +48,64 @@
             <a asp-action="Create" class="btn btn-primary">+ Добавить операцию</a>
         </div>
     </div>
+    <!-- Блок с месяцами -->
 
+    @{
+        // Текущие выбранные месяц/год (из Model.StartDate)
+        var currentMonth = Model.StartDate.Month;   // 1..12
+        var currentYear = Model.StartDate.Year;
+
+        // Годы для выпадающего списка: от (текущий год - 2) до (текущий год + 1), можно расширить
+        var years = Enumerable.Range(DateTime.Today.Year - 2, 4).OrderByDescending(y => y).ToList();
+
+        var monthNames = new[]
+        {
+        "Янв","Фев","Мар","Апр","Май","Июн","Июл","Авг","Сен","Окт","Ноя","Дек"
+        };
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <!-- Кнопки месяцев -->
+        <div class="d-flex flex-wrap gap-1">
+            @for (int m = 1; m <= 12; m++)
+            {
+                var isActive = (m == currentMonth);
+                <a asp-action="Index"
+                   asp-route-startDate="@(new DateTime(currentYear, m, 1).ToString("yyyy-MM-dd"))"
+                   asp-route-endDate="@(new DateTime(currentYear, m, DateTime.DaysInMonth(currentYear, m)).ToString("yyyy-MM-dd"))"
+                   asp-route-typeFilter="@Model.TypeFilter"
+                   asp-route-tagFilter="@Model.TagFilter"
+                   asp-route-search="@Model.Search"
+                   asp-route-categoryFilter="@Model.CategoryFilter"
+                   asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+                   asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+                   asp-route-pageSize="@Model.PageSize"
+                   class="btn btn-sm rounded-pill @(isActive ? "btn-success" : "btn-outline-secondary")">
+                    @monthNames[m - 1]
+                </a>
+            }
+        </div>
+
+        <!-- Выбор года -->
+        <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
+            <input type="hidden" name="startDate" value="@(new DateTime(currentYear, currentMonth, 1).ToString("yyyy-MM-dd"))" />
+            <input type="hidden" name="endDate" value="@(new DateTime(currentYear, currentMonth, DateTime.DaysInMonth(currentYear, currentMonth)).ToString("yyyy-MM-dd"))" />
+            <input type="hidden" name="typeFilter" value="@Model.TypeFilter" />
+            <input type="hidden" name="tagFilter" value="@Model.TagFilter" />
+            <input type="hidden" name="search" value="@Model.Search" />
+            <input type="hidden" name="categoryFilter" value="@Model.CategoryFilter" />
+            <input type="hidden" name="minAmount" value="@(Model.MinAmount?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
+            <input type="hidden" name="maxAmount" value="@(Model.MaxAmount?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
+            <input type="hidden" name="pageSize" value="@Model.PageSize" />
+
+            <select name="year" class="form-select form-select-sm" onchange="this.form.submit()" style="width:auto;">
+                @foreach (var y in years)
+                {
+                    <option value="@y" selected="@(y == currentYear)">@y</option>
+                }
+            </select>
+        </form>
+    </div>
     <!-- Карточки с итогами -->
     <div class="row mb-4 transactions-cards">
         <!-- Доходы -->
@@ -132,11 +189,11 @@
     </div>
 
     <!-- Форма фильтрации -->
-    <form method="get" asp-action="Index" class="row g-3 mb-4 p-3 bg-body-tertiary rounded">
+    <form method="get" asp-action="Index" class="row g-2 mb-3 p-2 bg-body-tertiary rounded small">
         <!-- Строка 1: даты, тип, тег -->
         <div class="col-md-2">
             <label class="form-label">С даты:</label>
-            <input type="date" name="startDate" class="form-control"
+            <input type="date" name="startDate" class="form-control form-control-sm"
                    value="@Model.StartDate.ToString("yyyy-MM-dd")">
         </div>
         <div class="col-md-2">
@@ -146,7 +203,7 @@
         </div>
         <div class="col-md-2">
             <label class="form-label">Тип:</label>
-            <select name="typeFilter" class="form-select">
+            <select name="typeFilter" class="form-select form-select-sm">
                 <option value="">Все операции</option>
                 <option value="Income" selected="@(Model.TypeFilter == "Income")">Доходы</option>
                 <option value="Expense" selected="@(Model.TypeFilter == "Expense")">Расходы</option>
@@ -173,8 +230,8 @@
             </select>
         </div>
         <div class="col-md-2 d-flex align-items-end gap-2">
-            <button type="submit" class="btn btn-outline-primary flex-grow-1">Применить</button>
-            <a asp-action="Index" class="btn btn-outline-secondary" title="Сбросить фильтры">✖</a>
+            <button type="submit" class="btn btn-sm btn-outline-primary flex-grow-1">Применить</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary" title="Сбросить фильтры">✖</a>
         </div>
 
         <!-- Строка 2: поиск, категория, сумма от/до -->
