@@ -81,7 +81,7 @@
                    asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
                    asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                    asp-route-pageSize="@Model.PageSize"
-                   class="btn btn-sm @(isActive ? "btn-success" : "btn-outline-secondary")">
+                   class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary")">
                     @monthNames[m - 1]
                 </a>
             }
