@@ -1,23 +1,93 @@
-﻿@{
-    ViewData["Title"] = "Дашборд";
+﻿@model FinanceTracker.ViewModels.DashboardIndexViewModel
+@{
+    ViewData["Title"] = "Аналитика";
+    var currentYear = Model.CurrentYear;
 }
 
 <div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>📈 Аналитика</h2>
-        <a asp-controller="Transactions" asp-action="Index" class="btn btn-outline-secondary">
-            ← К операциям
-        </a>
+
+    <!-- Панель фильтров: месяцы + Год + год + категория -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="d-flex flex-wrap gap-1" role="group" aria-label="Выбор периода">
+            @{
+                var monthNames = new[]
+                {
+                        "Янв","Фев","Мар","Апр","Май","Июн",
+                        "Июл","Авг","Сен","Окт","Ноя","Дек"
+                        };
+            }
+            @for (int m = 1; m <= 12; m++)
+            {
+                <button type="button" class="btn btn-sm btn-outline-secondary month-btn"
+                        data-month="@m">
+                    @monthNames[m - 1]
+                </button>
+            }
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="yearBtn">Год</button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <select id="yearSelect" class="form-select form-select-sm" style="width:auto;">
+                @foreach (var y in Model.Years)
+                {
+                    <option value="@y" selected="@(y == currentYear)">@y</option>
+                }
+            </select>
+
+            <select id="categorySelect" class="form-select form-select-sm" style="width:auto;">
+                <option value="">Все категории</option>
+                @foreach (var cat in Model.ExpenseCategories)
+                {
+                    <option value="@cat.Id">@cat.Name</option>
+                }
+            </select>
+        </div>
     </div>
 
-    <!-- График 1: динамика по месяцам -->
+    <!-- KPI-карточки -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-success mb-3">
+                <div class="card-body">
+                    <h6 class="card-title mb-1">Реальный доход</h6>
+                    <h3 class="mb-0" id="kpiIncome">0 ₽</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger mb-3">
+                <div class="card-body">
+                    <h6 class="card-title mb-1">Расходы</h6>
+                    <h3 class="mb-0" id="kpiExpense">0 ₽</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info mb-3" id="kpiBalanceCard">
+                <div class="card-body">
+                    <h6 class="card-title mb-1">Баланс</h6>
+                    <h3 class="mb-0" id="kpiBalance">0 ₽</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success mb-3" id="kpiSavingsCard">
+                <div class="card-body">
+                    <h6 class="card-title mb-1">Норма сбережений</h6>
+                    <h3 class="mb-0" id="kpiSavingsRate">0%</h3>
+                    <small class="d-block mt-1" id="kpiSavingsAmount">0 ₽</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- График 1: динамика -->
     <div class="card mb-4">
         <div class="card-header">
-            <strong>Доходы и расходы по месяцам (последние 12 месяцев)</strong>
+            <strong>Доходы и расходы</strong>
         </div>
         <div class="card-body">
-            <canvas id="monthlyChart" height="100"
-                    data-url="@Url.Action("GetMonthlyData", "Dashboard")"></canvas>
+            <canvas id="monthlyChart" height="100"></canvas>
         </div>
     </div>
 
@@ -29,8 +99,7 @@
                     <strong>Структура расходов по категориям</strong>
                 </div>
                 <div class="card-body">
-                    <canvas id="categoryChart" height="200"
-                            data-url="@Url.Action("GetExpensesByCategory", "Dashboard")"></canvas>
+                    <canvas id="categoryChart" height="200"></canvas>
                 </div>
             </div>
         </div>
@@ -42,8 +111,7 @@
                     <strong>Топ-5 категорий расходов</strong>
                 </div>
                 <div class="card-body">
-                    <canvas id="topChart" height="200"
-                            data-url="@Url.Action("GetTopExpenseCategories", "Dashboard")"></canvas>
+                    <canvas id="topChart" height="200"></canvas>
                 </div>
             </div>
         </div>
