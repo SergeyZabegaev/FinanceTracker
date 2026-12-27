@@ -41,7 +41,8 @@ public class DashboardController : Controller
         {
             ExpenseCategories = expenseCategories,
             Years = years,
-            CurrentYear = today.Year
+            CurrentYear = today.Year,
+            CurrentMonth = today.Month
         };
 
         return View(vm);
@@ -86,12 +87,21 @@ public class DashboardController : Controller
         }
 
         var raw = await query
-            .Select(t => new { t.Type, t.Amount })
-            .ToListAsync();
+        .Select(t => new { t.Type, t.Amount })
+        .ToListAsync();
 
         var income = raw.Where(x => x.Type == TransactionType.Income).Sum(x => x.Amount);
         var expense = raw.Where(x => x.Type == TransactionType.Expense).Sum(x => x.Amount);
         var balance = income - expense;
+
+        // Количество операций (доходы + расходы, без переводов)
+        var operationsCount = raw.Count(x => x.Type == TransactionType.Income || x.Type == TransactionType.Expense);
+
+        // Средний чек по расходам
+        var expenseCount = raw.Count(x => x.Type == TransactionType.Expense);
+        var averageExpense = expenseCount > 0
+            ? Math.Round(expense / expenseCount, 2)
+            : 0m;
 
         decimal savingsRate = 0m;
         if (income > 0)
@@ -111,7 +121,9 @@ public class DashboardController : Controller
             expense,
             balance,
             savingsRate,
-            savingsRateClass
+            savingsRateClass,
+            operationsCount,
+            averageExpense
         });
     }
 

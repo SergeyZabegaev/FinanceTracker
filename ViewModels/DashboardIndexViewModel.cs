@@ -10,6 +10,7 @@ public class DashboardIndexViewModel
     // Годы для select (например, текущий - 2 .. текущий + 1)
     public List<int> Years { get; set; } = new();
 
-    // Текущий год (по умолчанию)
+    // Текущий месяц/год (по умолчанию)
     public int CurrentYear { get; set; }
+    public int CurrentMonth { get; set; }
 }

@@ -7,7 +7,11 @@
 <div class="container mt-4">
 
     <!-- Панель фильтров: месяцы + Год + год + категория -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"
+         id="dashboardFilters"
+         data-current-month="@Model.CurrentMonth"
+         data-current-year="@Model.CurrentYear">
+
         <div class="d-flex flex-wrap gap-1" role="group" aria-label="Выбор периода">
             @{
                 var monthNames = new[]
@@ -18,7 +22,9 @@
             }
             @for (int m = 1; m <= 12; m++)
             {
-                <button type="button" class="btn btn-sm btn-outline-secondary month-btn"
+                var isActive = (m == Model.CurrentMonth);
+                <button type="button"
+                        class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary") month-btn"
                         data-month="@m">
                     @monthNames[m - 1]
                 </button>
@@ -80,7 +86,18 @@
             </div>
         </div>
     </div>
-
+    <!-- Средний чек и количество операций -->
+    <div class="d-flex flex-wrap gap-4 mb-4 text-body-secondary fs-6">
+        <div>
+            <span class="fw-semibold">Средний чек (расходы):</span>
+            <span id="kpiAverageExpense">0 ₽</span>
+        </div>
+        <div>
+            <span class="fw-semibold">Количество операций:</span>
+            <span id="kpiOperationsCount">0</span>
+        </div>
+    </div>
+    <div class="row">
     <!-- График 1: динамика -->
     <div class="card mb-4">
         <div class="card-header">
@@ -90,8 +107,7 @@
             <canvas id="monthlyChart" height="100"></canvas>
         </div>
     </div>
-
-    <div class="row">
+    
         <!-- График 2: структура расходов -->
         <div class="col-md-6 mb-4">
             <div class="card h-100">

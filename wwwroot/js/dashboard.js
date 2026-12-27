@@ -66,6 +66,12 @@
                 const savingsCard = document.getElementById('kpiSavingsCard');
                 savingsCard.classList.remove('bg-info', 'bg-warning', 'bg-success', 'bg-danger');
                 savingsCard.classList.add(data.savingsRateClass || 'bg-info');
+                // Средний чек и количество операций
+                const avgEl = document.getElementById('kpiAverageExpense');
+                if (avgEl) avgEl.textContent = formatRub(data.averageExpense);
+
+                const cntEl = document.getElementById('kpiOperationsCount');
+                if (cntEl) cntEl.textContent = data.operationsCount;
             });
 
         // График 1
@@ -218,9 +224,11 @@
         yearBtn.addEventListener('click', () => {
             const y = parseInt(yearSelect.value);
             if (state.month === null && state.year === y) {
-                // Повторный клик по «Год» — сброс к 12 месяцам (по умолчанию)
-                state.year = null;
-                state.month = null;
+                // Повторный клик по «Год» — сброс к текущему месяцу (по умолчанию)
+                const filtersEl = document.getElementById('dashboardFilters');
+                state.month = filtersEl ? parseInt(filtersEl.getAttribute('data-current-month')) : null;
+                state.year = filtersEl ? parseInt(filtersEl.getAttribute('data-current-year')) : y;
+                if (yearSelect && state.year) yearSelect.value = state.year;
             } else {
                 state.year = y;
                 state.month = null;
@@ -242,9 +250,19 @@
         loadDashboard();
     });
 
-    // Инициализация: по умолчанию 12 месяцев, year = текущий (для select)
-    state.year = null;
-    state.month = null;
+    // Инициализация: по умолчанию — текущий месяц
+    const filtersEl = document.getElementById('dashboardFilters');
+    const currentMonth = filtersEl ? parseInt(filtersEl.getAttribute('data-current-month')) : null;
+    const currentYear = filtersEl ? parseInt(filtersEl.getAttribute('data-current-year')) : null;
+
+    state.year = currentYear;
+    state.month = currentMonth;
     state.categoryId = null;
+
+    // Синхронизируем select года с текущим годом (на случай, если он ещё не установлен)
+    if (yearSelect && currentYear) {
+        yearSelect.value = currentYear;
+    }
+
     loadDashboard();
 })();
