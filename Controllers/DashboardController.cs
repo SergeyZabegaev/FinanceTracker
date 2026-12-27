@@ -49,59 +49,59 @@ public class DashboardController : Controller
     }
 
     // GET: Dashboard/GetKpi?year=2026&month=12&categoryId=3
-    // month = null -> 12 месяцев (последние 12 от сегодня) или выбранный год (если передан year и month=null? 
-    // Мы различаем: если month == null и year != null -> 12 месяцев выбранного года; если month == null и year == null -> последние 12 месяцев.
     [HttpGet]
     public async Task<IActionResult> GetKpi(int? year, int? month, int? categoryId)
     {
         var userId = _userManager.GetUserId(User);
 
-        var query = _context.Transactions
-            .Where(t => t.UserId == userId);
-
-        // Период
+        // Текущий период
         DateTime start, end;
+        bool hasPeriod = false;
+        DateTime prevStart = default, prevEnd = default;
+
         if (month.HasValue && year.HasValue)
         {
             start = new DateTime(year.Value, month.Value, 1);
             end = start.AddMonths(1);
+            prevStart = start.AddMonths(-1);
+            prevEnd = start;
+            hasPeriod = true;
         }
         else if (year.HasValue)
         {
             start = new DateTime(year.Value, 1, 1);
             end = start.AddYears(1);
+            prevStart = start.AddYears(-1);
+            prevEnd = start;
+            hasPeriod = true;
         }
         else
         {
-            // последние 12 месяцев (с первого числа месяца 11 месяцев назад)
             var today = DateTime.Today;
             start = new DateTime(today.Year, today.Month, 1).AddMonths(-11);
             end = new DateTime(today.Year, today.Month, 1).AddMonths(1);
         }
 
-        query = query.Where(t => t.Date >= start && t.Date < end);
-
-        if (categoryId.HasValue)
+        async Task<(decimal Income, decimal Expense, int Count)> LoadAsync(DateTime s, DateTime e)
         {
-            query = query.Where(t => t.CategoryId == categoryId.Value);
+            var q = _context.Transactions
+                .Where(t => t.UserId == userId && t.Date >= s && t.Date < e);
+
+            if (categoryId.HasValue)
+                q = q.Where(t => t.CategoryId == categoryId.Value);
+
+            var raw = await q.Select(t => new { t.Type, t.Amount }).ToListAsync();
+
+            var inc = raw.Where(x => x.Type == TransactionType.Income).Sum(x => x.Amount);
+            var exp = raw.Where(x => x.Type == TransactionType.Expense).Sum(x => x.Amount);
+            var cnt = raw.Count(x => x.Type == TransactionType.Income || x.Type == TransactionType.Expense);
+
+            return (inc, exp, cnt);
         }
 
-        var raw = await query
-        .Select(t => new { t.Type, t.Amount })
-        .ToListAsync();
+        var (income, expense, operationsCount) = await LoadAsync(start, end);
 
-        var income = raw.Where(x => x.Type == TransactionType.Income).Sum(x => x.Amount);
-        var expense = raw.Where(x => x.Type == TransactionType.Expense).Sum(x => x.Amount);
         var balance = income - expense;
-
-        // Количество операций (доходы + расходы, без переводов)
-        var operationsCount = raw.Count(x => x.Type == TransactionType.Income || x.Type == TransactionType.Expense);
-
-        // Средний чек по расходам
-        var expenseCount = raw.Count(x => x.Type == TransactionType.Expense);
-        var averageExpense = expenseCount > 0
-            ? Math.Round(expense / expenseCount, 2)
-            : 0m;
 
         decimal savingsRate = 0m;
         if (income > 0)
@@ -109,11 +109,38 @@ public class DashboardController : Controller
             savingsRate = Math.Round((income - expense) / income * 100m, 0, MidpointRounding.AwayFromZero);
         }
 
-        // Класс для карточки «Норма сбережений» (пороги по умолчанию: <=0 danger, <10 warning, >=10 success)
         string savingsRateClass;
         if (savingsRate <= 0m) savingsRateClass = "bg-danger";
         else if (savingsRate < 10m) savingsRateClass = "bg-warning";
         else savingsRateClass = "bg-success";
+
+        var avgExpense = 0m;
+        {
+            var q = _context.Transactions
+                .Where(t => t.UserId == userId
+                            && t.Type == TransactionType.Expense
+                            && t.Date >= start && t.Date < end);
+
+            if (categoryId.HasValue)
+                q = q.Where(t => t.CategoryId == categoryId.Value);
+
+            var expRaw = await q.Select(t => t.Amount).ToListAsync();
+            if (expRaw.Count > 0)
+                avgExpense = Math.Round(expRaw.Sum() / expRaw.Count, 2);
+        }
+
+        // Сравнение с прошлым периодом
+        decimal? incomeChange = null, expenseChange = null, balanceChange = null;
+
+        if (hasPeriod)
+        {
+            var (prevIncome, prevExpense, _) = await LoadAsync(prevStart, prevEnd);
+            var prevBalance = prevIncome - prevExpense;
+
+            incomeChange = CalcChange(income, prevIncome);
+            expenseChange = CalcChange(expense, prevExpense);
+            balanceChange = CalcChange(balance, prevBalance);
+        }
 
         return Json(new
         {
@@ -123,8 +150,22 @@ public class DashboardController : Controller
             savingsRate,
             savingsRateClass,
             operationsCount,
-            averageExpense
+            averageExpense = avgExpense,
+            incomeChange,
+            expenseChange,
+            balanceChange
         });
+    }
+
+    // Процент изменения к прошлому периоду. null, если прошлый = 0.
+    private static decimal? CalcChange(decimal current, decimal previous)
+    {
+        if (previous == 0m)
+        {
+            return current == 0m ? 0m : null;
+        }
+
+        return Math.Round((current - previous) / Math.Abs(previous) * 100m, 0, MidpointRounding.AwayFromZero);
     }
 
     // GET: Dashboard/GetMonthlyData?year=2026&month=12&categoryId=3

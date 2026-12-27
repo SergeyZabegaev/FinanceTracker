@@ -72,6 +72,10 @@
 
                 const cntEl = document.getElementById('kpiOperationsCount');
                 if (cntEl) cntEl.textContent = data.operationsCount;
+                setChange('kpiIncomeChange', data.incomeChange);
+                setChange('kpiExpenseChange', data.expenseChange);
+                setChange('kpiBalanceChange', data.balanceChange);
+
             });
 
         // График 1
@@ -262,6 +266,23 @@
     // Синхронизируем select года с текущим годом (на случай, если он ещё не установлен)
     if (yearSelect && currentYear) {
         yearSelect.value = currentYear;
+    }
+
+    function setChange(elId, value) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+
+        if (value === null || value === undefined) {
+            el.textContent = '';
+            return;
+        }
+
+        const sign = value > 0 ? '+' : '';
+        const arrow = value > 0 ? '↑' : (value < 0 ? '↓' : '');
+        el.textContent = `${arrow} ${sign}${value}%`;
+
+        el.classList.remove('text-white', 'text-white-50');
+        el.classList.add(value === 0 ? 'text-white-50' : 'text-white');
     }
 
     loadDashboard();
