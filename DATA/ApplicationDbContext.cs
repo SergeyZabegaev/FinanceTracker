@@ -16,6 +16,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<RecurringTransaction> RecurringTransactions { get; set; }
     public DbSet<Tag> Tags { get; set; }
     public DbSet<TransactionTag> TransactionTags { get; set; }
+    public DbSet<SavedFilter> SavedFilters { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -97,6 +98,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasOne(tt => tt.Tag)
             .WithMany()
             .HasForeignKey(tt => tt.TagId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // === Сохранённые фильтры ===
+        modelBuilder.Entity<SavedFilter>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(f => f.UserId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

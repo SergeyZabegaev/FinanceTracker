@@ -7,6 +7,7 @@ public class TransactionsIndexViewModel
     public List<Transaction> Transactions { get; set; } = new();
     public List<Category> Categories { get; set; } = new();
     public List<Tag> Tags { get; set; } = new();
+    public List<SavedFilter> SavedFilters { get; set; } = [];
 
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }

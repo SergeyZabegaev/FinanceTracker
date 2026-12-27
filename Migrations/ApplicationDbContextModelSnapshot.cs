@@ -305,6 +305,54 @@ namespace FinanceTracker.Migrations
                     b.ToTable("RecurringTransactions");
                 });
 
+            modelBuilder.Entity("FinanceTracker.Models.SavedFilter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CategoryFilter")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("MaxAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("MinAmount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PageSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Search")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("TagFilter")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TypeFilter")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SavedFilters");
+                });
+
             modelBuilder.Entity("FinanceTracker.Models.SavingsGoal", b =>
                 {
                     b.Property<int>("Id")
@@ -570,6 +618,14 @@ namespace FinanceTracker.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("FinanceTracker.Models.SavedFilter", b =>
+                {
+                    b.HasOne("FinanceTracker.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("FinanceTracker.Models.SavingsGoal", b =>

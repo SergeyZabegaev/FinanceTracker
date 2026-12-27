@@ -55,13 +55,13 @@
         var currentYear = Model.StartDate.Year;
 
         var years = Enumerable.Range(DateTime.Today.Year - 2, 4)
-        .OrderByDescending(y => y)
-        .ToList();
+            .OrderByDescending(y => y)
+            .ToList();
 
         var monthNames = new[]
         {
-        "Янв","Фев","Мар","Апр","Май","Июн",
-        "Июл","Авг","Сен","Окт","Ноя","Дек"
+            "Янв","Фев","Мар","Апр","Май","Июн",
+            "Июл","Авг","Сен","Окт","Ноя","Дек"
         };
     }
 
@@ -192,7 +192,7 @@
     </div>
 
     <!-- Форма фильтрации -->
-    <form method="get" asp-action="Index" class="row g-2 mb-3 p-2 bg-body-tertiary rounded small">
+    <form method="get" asp-action="Index" id="filtersForm" class="row g-2 mb-3 p-2 bg-body-tertiary rounded small">
         <!-- Строка 1: даты, тип, тег, pageSize, кнопки -->
         <div class="col-md-2">
             <label class="form-label">С даты:</label>
@@ -237,8 +237,8 @@
             <a asp-action="Index" class="btn btn-sm btn-outline-secondary" title="Сбросить фильтры">✖</a>
         </div>
 
-        <!-- Строка 2: поиск, категория, сумма от/до -->
-        <div class="col-md-4">
+        <!-- Строка 2: поиск, категория, сумма от/до, кнопка сохранить -->
+        <div class="col-md-3">
             <label class="form-label">Поиск по описанию:</label>
             <input type="text" name="search" class="form-control form-control-sm"
                    value="@Model.Search" placeholder="Например: Пятёрочка" />
@@ -263,6 +263,38 @@
             <input type="number" step="0.01" name="maxAmount" class="form-control form-control-sm"
                    value="@(Model.MaxAmount?.ToString("0.00", inv))" />
         </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="button" class="btn btn-sm btn-outline-success w-100" id="saveFilterBtn"
+                    data-bs-toggle="modal" data-bs-target="#saveFilterModal">
+                💾 Сохранить
+            </button>
+        </div>
+
+        <!-- Сохранённые фильтры (бейджи) -->
+        @if (Model.SavedFilters.Any())
+        {
+            <div class="col-12 d-flex flex-wrap align-items-center gap-2 mt-2">
+                <span class="text-body-secondary small">Сохранённые:</span>
+                @foreach (var sf in Model.SavedFilters)
+                {
+                    <span class="badge bg-secondary d-inline-flex align-items-center gap-1">
+                        <a href="@Url.Action("Index", "Transactions", new {
+                            startDate = sf.StartDate?.ToString("yyyy-MM-dd"),
+                            endDate = sf.EndDate?.ToString("yyyy-MM-dd"),
+                            typeFilter = sf.TypeFilter,
+                            tagFilter = sf.TagFilter,
+                            search = sf.Search,
+                            categoryFilter = sf.CategoryFilter,
+                            minAmount = sf.MinAmount?.ToString("0.00", inv),
+                            maxAmount = sf.MaxAmount?.ToString("0.00", inv),
+                            pageSize = sf.PageSize
+                        })" class="text-white text-decoration-none">@sf.Name</a>
+                        <button type="button" class="btn-close btn-close-white btn-close-sm"
+                                aria-label="Удалить" onclick="deleteSavedFilter(@sf.Id)"></button>
+                    </span>
+                }
+            </div>
+        }
     </form>
 
     <!-- Таблица операций -->
@@ -322,8 +354,7 @@
                             }
                             else
                             {
-                                @(item.Type == FinanceTracker.Models.TransactionType.Income ? "+" : "-")
-                                @item.Amount.ToString("C")
+                                @(item.Type == FinanceTracker.Models.TransactionType.Income ? "+" : "-")@item.Amount.ToString("C")
                             }
                         </td>
                         <td class="text-center">
@@ -426,6 +457,36 @@
     </div>
 </div>
 
+<!-- Модалка: сохранить фильтр -->
+<div class="modal fade" id="saveFilterModal" tabindex="-1" aria-labelledby="saveFilterModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="saveFilterForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="saveFilterModalLabel">Сохранить фильтр</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="savedFilterName" class="form-label">Название фильтра</label>
+                        <input type="text" id="savedFilterName" class="form-control"
+                               placeholder="Например: Продукты за месяц" required />
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Будут сохранены текущие параметры фильтра (даты, тип, тег, поиск, категория, сумма).
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script src="~/js/transactions-index.js" asp-append-version="true"></script>
+    <script src="~/js/saved-filters.js" asp-append-version="true"></script>
 }

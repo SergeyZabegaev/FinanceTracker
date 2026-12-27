@@ -87,6 +87,10 @@ public class TransactionQueryService
                 .Where(t => t.UserId == userId)
                 .OrderBy(t => t.Name)
                 .ToListAsync(),
+            SavedFilters = await _context.SavedFilters
+                .Where(f => f.UserId == userId)
+                .OrderBy(f => f.Name)
+                .ToListAsync(),
             TagFilter = tagFilter,
             Search = search,
             CategoryFilter = categoryFilter,
