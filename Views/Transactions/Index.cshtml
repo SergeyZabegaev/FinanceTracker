@@ -84,7 +84,27 @@
                    class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary")">
                     @monthNames[m - 1]
                 </a>
+
             }
+                @{
+                var isYearActive = (Model.StartDate.Year == currentYear
+                                    && Model.EndDate.Year == currentYear
+                                    && Model.StartDate.Month == 1 && Model.StartDate.Day == 1
+                                    && Model.EndDate.Month == 12 && Model.EndDate.Day == 31);
+            }
+                <a asp-action="Index"
+                   asp-route-startDate="@(new DateTime(currentYear, 1, 1).ToString("yyyy-MM-dd"))"
+                   asp-route-endDate="@(new DateTime(currentYear, 12, 31).ToString("yyyy-MM-dd"))"
+                   asp-route-typeFilter="@Model.TypeFilter"
+                   asp-route-tagFilter="@Model.TagFilter"
+                   asp-route-search="@Model.Search"
+                   asp-route-categoryFilter="@Model.CategoryFilter"
+                   asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                   asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
+                   asp-route-pageSize="@Model.PageSize"
+                   class="btn btn-sm @(isYearActive ? "btn-primary" : "btn-outline-secondary")">
+                    Год
+                </a>
         </div>
 
         <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
