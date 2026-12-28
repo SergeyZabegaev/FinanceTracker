@@ -1,0 +1,39 @@
+﻿@model List<FinanceTracker.ViewModels.NotificationViewModel>
+
+@{
+    var count = Model.Count;
+}
+
+<div class="dropdown">
+    <button class="btn btn-sm btn-outline-secondary position-relative" type="button"
+            data-bs-toggle="dropdown" aria-expanded="false" title="Уведомления">
+        🔔
+        @if (count > 0)
+        {
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                @(count > 99 ? "99+" : count.ToString())
+                <span class="visually-hidden">уведомлений</span>
+            </span>
+        }
+    </button>
+
+    <ul class="dropdown-menu dropdown-menu-end" style="min-width: 320px;">
+        @if (count == 0)
+        {
+            <li class="dropdown-item text-body-secondary small">Нет уведомлений</li>
+        }
+        else
+        {
+            <li class="dropdown-header">Уведомления (@count)</li>
+            @foreach (var n in Model)
+            {
+                <li>
+                    <a class="dropdown-item d-flex align-items-start gap-2" href="@n.Url">
+                        <span>@n.Icon</span>
+                        <span class="small text-wrap">@n.Text</span>
+                    </a>
+                </li>
+            }
+        }
+    </ul>
+</div>

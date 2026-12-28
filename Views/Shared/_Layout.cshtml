@@ -51,8 +51,9 @@
                     </ul>
 
                     <!-- Переключатель темы + блок пользователя -->
-                    <div class="d-flex align-items-center">
-                        <button type="button" id="themeToggle" class="btn btn-sm btn-outline-secondary me-2"
+                    <div class="d-flex align-items-center gap-2">
+                        @await Component.InvokeAsync("NotificationBell")
+                        <button type="button" id="themeToggle" class="btn btn-sm btn-outline-secondary"
                                 title="Тёмная тема">
                             🌙
                         </button>
