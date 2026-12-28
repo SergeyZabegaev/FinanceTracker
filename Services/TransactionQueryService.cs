@@ -162,18 +162,29 @@ public class TransactionQueryService
         // (Для PostgreSQL можно заменить на EF.Functions.ILike + pg_trgm.)
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var searchLower = search.Trim().ToLowerInvariant();
+            // Разбиваем на слова (по пробелам), убираем пустые
+            var words = search
+                .Trim()
+                .ToLowerInvariant()
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            var descData = query
-                .Select(t => new { t.Id, t.Description })
-                .ToList();
+            if (words.Length > 0)
+            {
+                var descData = query
+                    .Select(t => new { t.Id, t.Description })
+                    .ToList();
 
-            var matchingIds = descData
-                .Where(x => (x.Description ?? string.Empty).ToLowerInvariant().Contains(searchLower))
-                .Select(x => x.Id)
-                .ToList();
+                var matchingIds = descData
+                    .Where(x =>
+                    {
+                        var desc = (x.Description ?? string.Empty).ToLowerInvariant();
+                        return words.Any(w => desc.Contains(w));   // хотя бы одно слово
+                    })
+                    .Select(x => x.Id)
+                    .ToList();
 
-            query = query.Where(t => matchingIds.Contains(t.Id));
+                query = query.Where(t => matchingIds.Contains(t.Id));
+            }
         }
 
         return query;
