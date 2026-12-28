@@ -3,6 +3,7 @@
     ViewData["Title"] = "Учет финансов";
     var T = FinanceTracker.Models.TransactionType.Transfer;
     var D = FinanceTracker.Models.TransferDirection.ToSavings;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
 
 <div class="container mt-4">
@@ -31,21 +32,86 @@
     }
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>📊 Мои финансы</h2>
+        <h4 class="mb-0">💳 Мои транзакции</h4>
         <div>
             <a asp-action="ExportCsv"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                asp-route-typeFilter="@Model.TypeFilter"
+               asp-route-tagFilter="@Model.TagFilter"
+               asp-route-search="@Model.Search"
+               asp-route-categoryFilter="@Model.CategoryFilter"
+               asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+               asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                class="btn btn-outline-success">📥 Экспорт в CSV</a>
             <a asp-controller="Import" asp-action="Index" class="btn btn-outline-primary">📤 Импорт CSV</a>
             <a asp-action="Create" class="btn btn-primary">+ Добавить операцию</a>
         </div>
     </div>
 
+    <!-- Блок с месяцами -->
+    @{
+        var currentMonth = Model.StartDate.Month;
+        var currentYear = Model.StartDate.Year;
+
+        var years = Enumerable.Range(DateTime.Today.Year - 2, 4)
+            .OrderByDescending(y => y)
+            .ToList();
+
+        var monthNames = new[]
+        {
+            "Янв","Фев","Мар","Апр","Май","Июн",
+            "Июл","Авг","Сен","Окт","Ноя","Дек"
+        };
+    }
+
+    <!-- Панель месяцев: прямоугольные кнопки + выбор года -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div class="d-flex flex-wrap gap-1" role="group" aria-label="Выбор месяца">
+            @for (int m = 1; m <= 12; m++)
+            {
+                var isActive = (m == currentMonth);
+                <a asp-action="Index"
+                   asp-route-startDate="@(new DateTime(currentYear, m, 1).ToString("yyyy-MM-dd"))"
+                   asp-route-endDate="@(new DateTime(currentYear, m, DateTime.DaysInMonth(currentYear, m)).ToString("yyyy-MM-dd"))"
+                   asp-route-typeFilter="@Model.TypeFilter"
+                   asp-route-tagFilter="@Model.TagFilter"
+                   asp-route-search="@Model.Search"
+                   asp-route-categoryFilter="@Model.CategoryFilter"
+                   asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                   asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
+                   asp-route-pageSize="@Model.PageSize"
+                   class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary")">
+                    @monthNames[m - 1]
+                </a>
+            }
+        </div>
+
+        <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
+            <input type="hidden" name="startDate" value="@(new DateTime(currentYear, currentMonth, 1).ToString("yyyy-MM-dd"))" />
+            <input type="hidden" name="endDate" value="@(new DateTime(currentYear, currentMonth, DateTime.DaysInMonth(currentYear, currentMonth)).ToString("yyyy-MM-dd"))" />
+            <input type="hidden" name="typeFilter" value="@Model.TypeFilter" />
+            <input type="hidden" name="tagFilter" value="@Model.TagFilter" />
+            <input type="hidden" name="search" value="@Model.Search" />
+            <input type="hidden" name="categoryFilter" value="@Model.CategoryFilter" />
+            <input type="hidden" name="minAmount" value="@(Model.MinAmount?.ToString("0.00", inv))" />
+            <input type="hidden" name="maxAmount" value="@(Model.MaxAmount?.ToString("0.00", inv))" />
+            <input type="hidden" name="pageSize" value="@Model.PageSize" />
+            <input type="hidden" name="year" id="yearHidden" value="@currentYear" />
+
+            <select id="yearSelect" class="form-select form-select-sm" style="width:auto;"
+                    onchange="document.getElementById('yearHidden').value=this.value; this.form.submit();">
+                @foreach (var y in years)
+                {
+                    <option value="@y" selected="@(y == currentYear)">@y</option>
+                }
+            </select>
+        </form>
+    </div>
+
     <!-- Карточки с итогами -->
     <div class="row mb-4 transactions-cards">
-        <!-- Доходы: ссылка с typeFilter=Income -->
+        <!-- Доходы -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -63,7 +129,7 @@
             </a>
         </div>
 
-        <!-- Расходы: ссылка с typeFilter=Expense -->
+        <!-- Расходы -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -81,7 +147,7 @@
             </a>
         </div>
 
-        <!-- Баланс: сброс фильтра (показать все) -->
+        <!-- Баланс -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -98,7 +164,7 @@
             </a>
         </div>
 
-        <!-- Сбережения: ссылка на /Savings + кнопки ⬆/⬇ -->
+        <!-- Сбережения -->
         <div class="col-md-3">
             <div class="card text-white bg-primary mb-3 card-hover savings-card">
                 <div class="card-body position-relative">
@@ -126,20 +192,21 @@
     </div>
 
     <!-- Форма фильтрации -->
-    <form method="get" asp-action="Index" class="row g-3 mb-4 p-3 bg-body-tertiary rounded">
-        <div class="col-md-3">
+    <form method="get" asp-action="Index" id="filtersForm" class="row g-2 mb-3 p-2 bg-body-tertiary rounded small">
+        <!-- Строка 1: даты, тип, тег, pageSize, кнопки -->
+        <div class="col-md-2">
             <label class="form-label">С даты:</label>
-            <input type="date" name="startDate" class="form-control"
+            <input type="date" name="startDate" class="form-control form-control-sm"
                    value="@Model.StartDate.ToString("yyyy-MM-dd")">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label">По дату:</label>
-            <input type="date" name="endDate" class="form-control"
+            <input type="date" name="endDate" class="form-control form-control-sm"
                    value="@Model.EndDate.ToString("yyyy-MM-dd")">
         </div>
         <div class="col-md-2">
             <label class="form-label">Тип:</label>
-            <select name="typeFilter" class="form-select">
+            <select name="typeFilter" class="form-select form-select-sm">
                 <option value="">Все операции</option>
                 <option value="Income" selected="@(Model.TypeFilter == "Income")">Доходы</option>
                 <option value="Expense" selected="@(Model.TypeFilter == "Expense")">Расходы</option>
@@ -147,8 +214,18 @@
             </select>
         </div>
         <div class="col-md-2">
+            <label class="form-label">Тег:</label>
+            <select name="tagFilter" class="form-select form-select-sm">
+                <option value="">Все теги</option>
+                @foreach (var tag in Model.Tags)
+                {
+                    <option value="@tag.Id" selected="@(Model.TagFilter == tag.Id)">@tag.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
             <label class="form-label">На странице:</label>
-            <select name="pageSize" class="form-select">
+            <select name="pageSize" class="form-select form-select-sm">
                 <option value="10" selected="@(Model.PageSize == 10)">10</option>
                 <option value="20" selected="@(Model.PageSize == 20)">20</option>
                 <option value="50" selected="@(Model.PageSize == 50)">50</option>
@@ -156,9 +233,68 @@
             </select>
         </div>
         <div class="col-md-2 d-flex align-items-end gap-2">
-            <button type="submit" class="btn btn-outline-primary flex-grow-1">Применить</button>
-            <a asp-action="Index" class="btn btn-outline-secondary" title="Сбросить фильтры">✖</a>
+            <button type="submit" class="btn btn-sm btn-outline-primary flex-grow-1">Применить</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary" title="Сбросить фильтры">✖</a>
         </div>
+
+        <!-- Строка 2: поиск, категория, сумма от/до, кнопка сохранить -->
+        <div class="col-md-3">
+            <label class="form-label">Поиск по описанию:</label>
+            <input type="text" name="search" class="form-control form-control-sm"
+                   value="@Model.Search" placeholder="Например: Пятёрочка" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Категория:</label>
+            <select name="categoryFilter" class="form-select form-select-sm">
+                <option value="">Все категории</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Id" selected="@(Model.CategoryFilter == cat.Id)">@cat.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Сумма от:</label>
+            <input type="number" step="0.01" name="minAmount" class="form-control form-control-sm"
+                   value="@(Model.MinAmount?.ToString("0.00", inv))" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Сумма до:</label>
+            <input type="number" step="0.01" name="maxAmount" class="form-control form-control-sm"
+                   value="@(Model.MaxAmount?.ToString("0.00", inv))" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="button" class="btn btn-sm btn-outline-success w-100" id="saveFilterBtn"
+                    data-bs-toggle="modal" data-bs-target="#saveFilterModal">
+                💾 Сохранить
+            </button>
+        </div>
+
+        <!-- Сохранённые фильтры (бейджи) -->
+        @if (Model.SavedFilters.Any())
+        {
+            <div class="col-12 d-flex flex-wrap align-items-center gap-2 mt-2">
+                <span class="text-body-secondary small">Сохранённые:</span>
+                @foreach (var sf in Model.SavedFilters)
+                {
+                    <span class="badge bg-secondary d-inline-flex align-items-center gap-1">
+                        <a href="@Url.Action("Index", "Transactions", new {
+                            startDate = sf.StartDate?.ToString("yyyy-MM-dd"),
+                            endDate = sf.EndDate?.ToString("yyyy-MM-dd"),
+                            typeFilter = sf.TypeFilter,
+                            tagFilter = sf.TagFilter,
+                            search = sf.Search,
+                            categoryFilter = sf.CategoryFilter,
+                            minAmount = sf.MinAmount?.ToString("0.00", inv),
+                            maxAmount = sf.MaxAmount?.ToString("0.00", inv),
+                            pageSize = sf.PageSize
+                        })" class="text-white text-decoration-none">@sf.Name</a>
+                        <button type="button" class="btn-close btn-close-white btn-close-sm"
+                                aria-label="Удалить" onclick="deleteSavedFilter(@sf.Id)"></button>
+                    </span>
+                }
+            </div>
+        }
     </form>
 
     <!-- Таблица операций -->
@@ -170,6 +306,7 @@
                     <th>Тип</th>
                     <th>Категория</th>
                     <th>Описание</th>
+                    <th>Теги</th>
                     <th class="text-end">Сумма</th>
                     <th class="text-center">Действия</th>
                 </tr>
@@ -178,7 +315,7 @@
                 @if (!Model.Transactions.Any())
                 {
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Записей за выбранный период не найдено</td>
+                        <td colspan="7" class="text-center text-muted">Записей за выбранный период не найдено</td>
                     </tr>
                 }
                 @foreach (var item in Model.Transactions)
@@ -201,6 +338,15 @@
                         </td>
                         <td>@item.Category?.Name</td>
                         <td>@item.Description</td>
+                        <td>
+                            @if (item.TransactionTags != null && item.TransactionTags.Any())
+                            {
+                                @foreach (var tt in item.TransactionTags)
+                                {
+                                    <span class="badge bg-info text-dark me-1">@tt.Tag?.Name</span>
+                                }
+                            }
+                        </td>
                         <td class="text-end fw-bold @(item.Type == T ? "text-secondary" : (item.Type == FinanceTracker.Models.TransactionType.Income ? "text-success" : "text-danger"))">
                             @if (item.Type == T)
                             {
@@ -208,8 +354,7 @@
                             }
                             else
                             {
-                                @(item.Type == FinanceTracker.Models.TransactionType.Income ? "+" : "-")
-                                @item.Amount.ToString("C")
+                                @(item.Type == FinanceTracker.Models.TransactionType.Income ? "+" : "-")@item.Amount.ToString("C")
                             }
                         </td>
                         <td class="text-center">
@@ -235,6 +380,11 @@
                        asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
+                       asp-route-tagFilter="@Model.TagFilter"
+                       asp-route-search="@Model.Search"
+                       asp-route-categoryFilter="@Model.CategoryFilter"
+                       asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                       asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                        asp-route-pageSize="@Model.PageSize"
                        asp-route-page="@(Model.Page - 1)">← Назад</a>
                 </li>
@@ -245,6 +395,11 @@
                            asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                            asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                            asp-route-typeFilter="@Model.TypeFilter"
+                           asp-route-tagFilter="@Model.TagFilter"
+                           asp-route-search="@Model.Search"
+                           asp-route-categoryFilter="@Model.CategoryFilter"
+                           asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                           asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                            asp-route-pageSize="@Model.PageSize"
                            asp-route-page="@i">@i</a>
                     </li>
@@ -254,6 +409,11 @@
                        asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
                        asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
                        asp-route-typeFilter="@Model.TypeFilter"
+                       asp-route-tagFilter="@Model.TagFilter"
+                       asp-route-search="@Model.Search"
+                       asp-route-categoryFilter="@Model.CategoryFilter"
+                       asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+                       asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
                        asp-route-pageSize="@Model.PageSize"
                        asp-route-page="@(Model.Page + 1)">Вперёд →</a>
                 </li>
@@ -297,6 +457,36 @@
     </div>
 </div>
 
+<!-- Модалка: сохранить фильтр -->
+<div class="modal fade" id="saveFilterModal" tabindex="-1" aria-labelledby="saveFilterModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="saveFilterForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="saveFilterModalLabel">Сохранить фильтр</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="savedFilterName" class="form-label">Название фильтра</label>
+                        <input type="text" id="savedFilterName" class="form-control"
+                               placeholder="Например: Продукты за месяц" required />
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Будут сохранены текущие параметры фильтра (даты, тип, тег, поиск, категория, сумма).
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script src="~/js/transactions-index.js" asp-append-version="true"></script>
+    <script src="~/js/saved-filters.js" asp-append-version="true"></script>
 }

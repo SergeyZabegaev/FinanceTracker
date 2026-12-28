@@ -38,4 +38,6 @@ public class Transaction
     // Метаданные импорта CSV
     public Guid? ImportBatchId { get; set; }
     public string? ImportRowHash { get; set; }
+
+    public List<TransactionTag> TransactionTags { get; set; } = new();
 }

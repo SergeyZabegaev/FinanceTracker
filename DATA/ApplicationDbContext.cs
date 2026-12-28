@@ -14,6 +14,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Budget> Budgets { get; set; }
     public DbSet<SavingsGoal> SavingsGoals { get; set; }
     public DbSet<RecurringTransaction> RecurringTransactions { get; set; }
+    public DbSet<Tag> Tags { get; set; }
+    public DbSet<TransactionTag> TransactionTags { get; set; }
+    public DbSet<SavedFilter> SavedFilters { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,5 +77,34 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany()
             .HasForeignKey(r => r.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // === Теги ===
+        modelBuilder.Entity<Tag>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(t => t.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<TransactionTag>()
+            .HasKey(tt => new { tt.TransactionId, tt.TagId });
+
+        modelBuilder.Entity<TransactionTag>()
+            .HasOne(tt => tt.Transaction)
+            .WithMany(t => t.TransactionTags)
+            .HasForeignKey(tt => tt.TransactionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<TransactionTag>()
+            .HasOne(tt => tt.Tag)
+            .WithMany()
+            .HasForeignKey(tt => tt.TagId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // === Сохранённые фильтры ===
+        modelBuilder.Entity<SavedFilter>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(f => f.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

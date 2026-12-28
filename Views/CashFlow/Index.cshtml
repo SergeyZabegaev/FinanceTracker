@@ -1,0 +1,91 @@
+﻿@model FinanceTracker.ViewModels.CashFlowIndexViewModel
+@{
+    ViewData["Title"] = "Движение средств";
+    var monthNamesFull = new[]
+    {
+        "Январь","Февраль","Март","Апрель","Май","Июнь",
+        "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"
+    };
+}
+
+<div class="container mt-4">
+
+    <!-- Панель фильтров -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"
+         id="cashflowFilters"
+         data-current-month="@Model.CurrentMonth"
+         data-current-year="@Model.CurrentYear">
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="currentYearBtn">Текущий год</button>
+
+            <button type="button" class="btn btn-sm btn-outline-secondary range-btn" data-years="2">2 года</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary range-btn" data-years="3">3 года</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary range-btn" data-years="5">5 лет</button>
+
+            <!-- Диапазон лет -->
+            <div class="d-flex align-items-center gap-1 ms-2">
+                <span class="small text-body-secondary">с</span>
+                <select id="fromYearSelect" class="form-select form-select-sm" style="width:auto;">
+                    @foreach (var y in Model.Years)
+                    {
+                        <option value="@y">@y</option>
+                    }
+                </select>
+                <span class="small text-body-secondary">по</span>
+                <select id="toYearSelect" class="form-select form-select-sm" style="width:auto;">
+                    @foreach (var y in Model.Years)
+                    {
+                        <option value="@y" selected="@(y == Model.CurrentYear)">@y</option>
+                    }
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="rangeApplyBtn">Применить</button>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- Год -->
+            <select id="yearSelect" class="form-select form-select-sm" style="width:auto;">
+                @foreach (var y in Model.Years)
+                {
+                    <option value="@y" selected="@(y == Model.CurrentYear)">@y</option>
+                }
+            </select>
+
+            <!-- Месяц -->
+            <select id="monthSelect" class="form-select form-select-sm" style="width:auto;">
+                <option value="">Весь год</option>
+                @for (int m = 1; m <= 12; m++)
+                {
+                    <option value="@m">@monthNamesFull[m - 1]</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <!-- Сводка -->
+    <div class="mb-3">
+        <div class="text-body-secondary small">Движение средств</div>
+        <h3 class="mb-0" id="cfBalance">0 ₽</h3>
+        <div class="small mt-1">
+            <span class="text-success fw-semibold">Доход: <span id="cfIncome">0 ₽</span></span>
+            <span class="text-body-secondary mx-2">·</span>
+            <span class="text-danger fw-semibold">Расход: <span id="cfExpense">0 ₽</span></span>
+        </div>
+    </div>
+
+    <!-- График -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Движение средств</strong>
+        </div>
+        <div class="card-body">
+            <canvas id="cashFlowChart" height="100"></canvas>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/cashflow.js" asp-append-version="true"></script>
+}

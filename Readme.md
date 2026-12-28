@@ -1,6 +1,6 @@
 # FinanceTracker
 
-Веб-приложение для учёта личных доходов и расходов с многопользовательским режимом, бюджетированием, аналитическим дашбордом и экспортом данных.
+Веб-приложение для учёта личных доходов и расходов: многопользовательский режим, категории, бюджеты, сбережения и цели, регулярные транзакции, теги, фильтры и поиск, аналитический дашборд, «Движение средств», импорт/экспорт CSV, тёмная тема.
 
 **Стек:** ASP.NET Core MVC (.NET 8) · Entity Framework Core 8 · SQLite · ASP.NET Core Identity · Bootstrap 5 · Chart.js · Docker · Nginx
 
@@ -12,101 +12,88 @@
 2. [Технологии](#технологии)
 3. [Архитектура](#архитектура)
 4. [Модель данных](#модель-данных)
-5. [Что реализовано: Backend](#что-реализовано-backend)
-6. [Что реализовано: Frontend](#что-реализовано-frontend)
+5. [Функционал](#функционал)
+6. [Сервисы](#сервисы)
 7. [Руководство пользователя](#руководство-пользователя)
 8. [Запуск локально](#запуск-локально)
 9. [Деплой на сервер (Docker + Nginx)](#деплой-на-сервер-docker--nginx)
-10. [Диаграммы](#диаграммы)
-11. [Безопасность](#безопасность)
-12. [Возможные направления развития](#возможные-направления-развития)
+10. [Безопасность](#безопасность)
+11. [Возможные направления развития](#возможные-направления-развития)
 
 ---
 
 ## О продукте
 
-**FinanceTracker** — веб-приложение, которое помогает пользователю вести личный или семейный бюджет. Приложение позволяет:
+**FinanceTracker** — веб-приложение для ведения личного/семейного бюджета. Позволяет:
 
-- фиксировать доходы и расходы по категориям;
-- фильтровать операции по датам и типу, просматривать итоги за период;
-- задавать месячные лимиты (бюджеты) по категориям и видеть прогресс их выполнения;
-- смотреть аналитику на дашборде: динамику по месяцам, структуру расходов, топ-5 категорий;
-- выгружать операции в CSV для Excel;
-- работать в многопользовательском режиме: каждый пользователь видит только свои данные.
+- фиксировать доходы, расходы и **переводы между счетами** (основной ↔ сберегательный);
+- управлять **категориями** (свои + системные, фильтрация по типу, уникальность названий);
+- задавать **бюджеты** на месяц по расходным категориям и следить за прогрессом;
+- вести **сбережения** (отдельный счёт), ставить **цели накоплений**;
+- настраивать **регулярные транзакции** (шаблоны с периодичностью, фоновая служба);
+- помечать операции **тегами** (many-to-many, создание/переименование/удаление «на лету»);
+- **фильтровать и искать** операции (даты, тип, тег, поиск по описанию, категория, сумма от/до), сохранять **сохранённые фильтры**;
+- смотреть **аналитику**: KPI-карточки (доход, расход, баланс, норма сбережений), графики (динамика, структура расходов, топ-5 категорий), сравнение с прошлым периодом;
+- смотреть **«Движение средств»** — общий поток доходов/расходов по месяцам/дням/за несколько лет;
+- **импортировать** выписки из CSV (CsvHelper, детекция кодировки, дедупликация, отчёт о пропущенных) и **экспортировать** в CSV;
+- работать в **тёмной теме** (переключатель, сохранение в localStorage);
+- многопользовательский режим: изоляция данных по `UserId`.
 
-Приложение развёрнуто на виртуальной машине в Yandex Cloud, доступно по доменному имени через Nginx в Docker-контейнере.
-
-**Демо-доступ:** регистрация открыта на странице `/Identity/Account/Register`.
+Приложение развёрнуто в Docker (Nginx + приложение) на виртуальной машине Yandex Cloud.
 
 ---
 
 ## Технологии
 
 ### Backend
-
 | Технология | Назначение |
 |---|---|
 | **C# / .NET 8** | Язык и платформа |
-| **ASP.NET Core MVC** | Веб-фреймворк: контроллеры, маршрутизация, представления |
-| **Entity Framework Core 8** | ORM, миграции, LINQ-запросы |
-| **SQLite** | Файловая СУБД (не требует отдельного сервера) |
-| **ASP.NET Core Identity** | Регистрация, вход, хеширование паролей, куки, роли |
+| **ASP.NET Core MVC** | Веб-фреймворк |
+| **Entity Framework Core 8** | ORM, миграции, LINQ |
+| **SQLite** | Файловая СУБД |
+| **ASP.NET Core Identity** | Регистрация, вход, роли, куки |
 | **EF Core Migrations** | Версионирование схемы БД |
-| **LINQ** | Фильтрация, группировка, агрегация |
-| **System.Text.Encoding (BOM)** | Корректная кириллица в CSV для Excel |
+| **BackgroundService** | Фоновая служба регулярных транзакций |
+| **CsvHelper** | Парсинг CSV при импорте |
+| **System.Text.Encoding.CodePages** | Детекция кодировки (UTF-8 / Windows-1251) |
 
 ### Frontend
-
 | Технология | Назначение |
 |---|---|
-| **Razor Views (.cshtml)** | Серверный рендеринг HTML |
-| **Bootstrap 5** | Адаптивная вёрстка, карточки, таблицы, прогресс-бары, навбар |
-| **Chart.js 4** | Интерактивные графики на дашборде (line, doughnut, bar) |
-| **JavaScript (fetch API)** | AJAX-запросы к JSON-эндпоинтам дашборда |
-| **Bootstrap Icons / эмодзи** | Визуальные акценты в навигации |
+| **Razor Views (.cshtml)** | Серверный рендеринг |
+| **Bootstrap 5.3** | Вёрстка, компоненты, тёмная тема (`data-bs-theme`) |
+| **Chart.js 4** | Графики (line, bar, doughnut) |
+| **JavaScript (fetch)** | AJAX-запросы (дашборд, движение средств, теги, сохранённые фильтры, тема) |
 
 ### Инфраструктура
-
 | Технология | Назначение |
 |---|---|
-| **Docker** | Упаковка приложения в контейнер |
-| **Docker Compose** | Оркестрация двух контейнеров: приложение + Nginx |
-| **Nginx** | Обратный прокси, приём HTTP-трафика на порту 80 |
-| **Yandex Cloud** | Виртуальная машина Ubuntu 22.04 |
-| **Git / GitHub** | Версионирование и доставка кода на сервер |
+| **Docker / Docker Compose** | Контейнеризация (app + nginx) |
+| **Nginx** | Обратный прокси |
+| **Yandex Cloud** | Виртуальная машина Ubuntu |
+| **Git / GitHub** | Версионирование и деплой |
 
 ---
 
 ## Архитектура
 
-Приложение построено по паттерну **MVC** с разделением на слои:
+MVC + ViewModel + сервисный слой:
 
 ```
 FinanceTracker/
-├── Controllers/          — обработка HTTP-запросов
-│   ├── TransactionsController.cs
-│   ├── CategoriesController.cs
-│   ├── BudgetsController.cs
-│   └── DashboardController.cs
-├── Models/               — доменные сущности
-│   ├── ApplicationUser.cs
-│   ├── Transaction.cs
-│   ├── Category.cs
-│   ├── Budget.cs
-│   └── TransactionType.cs
-├── ViewModels/           — модели представлений
-│   ├── TransactionsIndexViewModel.cs
-│   └── BudgetsIndexViewModel.cs
-├── Data/
-│   └── ApplicationDbContext.cs
+├── Controllers/          — Transactions, Categories, Budgets, Dashboard, Savings,
+│                           Goals, Recurring, Tags, SavedFilters, CashFlow, Import, Home
+├── Models/               — ApplicationUser, Transaction, Category, Budget, SavingsGoal,
+│                           RecurringTransaction, Tag, TransactionTag, SavedFilter, enums
+├── ViewModels/           — TransactionsIndexViewModel, BudgetsIndexViewModel,
+│                           SavingsIndexViewModel, DashboardIndexViewModel, CashFlowIndexViewModel, ImportViewModel
+├── Services/             — TransactionQueryService, TransactionService, TransferService,
+│                           CsvExportService, CsvImportService, RecurringTransactionsWorker
+├── Data/                 — ApplicationDbContext
 ├── Views/                — Razor-представления
-│   ├── Transactions/
-│   ├── Categories/
-│   ├── Budgets/
-│   ├── Dashboard/
-│   └── Shared/
 ├── Migrations/           — миграции EF Core
-├── wwwroot/              — статика (CSS, JS, Bootstrap)
+├── wwwroot/              — статика (CSS, JS, Bootstrap, Chart.js)
 ├── Dockerfile
 ├── docker-compose.yml
 ├── nginx.conf
@@ -114,211 +101,122 @@ FinanceTracker/
 ```
 
 **Ключевые решения:**
-
-- **ViewModels вместо ViewBag** — строгая типизация данных, передаваемых в представления.
-- **EF Core Migrations** вместо `EnsureCreated()` — корректное версионирование схемы.
-- **Серверная фильтрация по `UserId`** — изоляция данных на уровне запросов.
-- **Агрегация в памяти для `decimal`** — обход ограничения SQLite (не поддерживает `SUM` по `decimal`): данные загружаются через `ToListAsync()`, суммы считаются в C#.
-- **Уникальный индекс в БД** — защита от дублирования бюджетов на уровне схемы.
-- **Forwarded Headers** — корректная работа за Nginx (реальный протокол и IP клиента).
+- **ViewModels** вместо ViewBag (строгая типизация).
+- **Сервисы**: `TransactionQueryService` (фильтрация/итоги/пагинация), `TransactionService` (CRUD + теги), `TransferService` (QuickTransfer), `CsvExportService`, `CsvImportService`, `RecurringTransactionsWorker`.
+- **EF Core Migrations** + `db.Database.Migrate()` при старте.
+- **SQLite-особенности**: суммы `decimal` считаются в памяти (SQLite не умеет `SUM(decimal)`); поиск по описанию (кириллица) — в памяти (SQLite `LIKE`/`LOWER` плохо работает с кириллицей).
+- **Фоновая служба** `RecurringTransactionsWorker` (раз в сутки + при старте): создаёт транзакции по шаблонам, обрабатывает пропущенные даты, сдвигает `NextDate` (учёт конца месяца и 29 февраля), кап 100 на «догоняемые», `SemaphoreSlim` от параллельного запуска.
+- **Тёмная тема** через Bootstrap 5.3 `data-bs-theme` + `localStorage`.
+- **Forwarded Headers** для работы за Nginx.
 
 ---
 
 ## Модель данных
 
-### Сущности
-
 | Сущность | Назначение | Ключевые поля |
 |---|---|---|
-| **ApplicationUser** | Пользователь (наследует `IdentityUser`) | `Id`, `UserName`, `Email`, `PasswordHash` |
-| **Transaction** | Финансовая операция | `Id`, `Amount`, `Date`, `Type`, `CategoryId`, `Description`, `UserId` |
-| **Category** | Категория дохода/расхода | `Id`, `Name`, `Type`, `UserId` (null = системная) |
+| **ApplicationUser** | Пользователь (Identity) | `Id`, `UserName`, `Email`, `PasswordHash` |
+| **Transaction** | Операция | `Id`, `Amount`, `Date`, `Type` (Income/Expense/Transfer), `CategoryId` (nullable), `Description`, `TransferDirection`, `UserId`, `RecurringTransactionId`, `ImportBatchId`, `ImportRowHash` |
+| **Category** | Категория | `Id`, `Name`, `Type`, `IsSystem`, `UserId` |
 | **Budget** | Месячный лимит по категории | `Id`, `CategoryId`, `MonthlyLimit`, `Year`, `Month`, `UserId` |
-| **TransactionType** | Enum: `Income` / `Expense` | — |
+| **SavingsGoal** | Цель накоплений | `Id`, `Name`, `TargetAmount`, `Deadline`, `Description`, `UserId` |
+| **RecurringTransaction** | Шаблон регулярной операции | `Id`, `Amount`, `Type`, `CategoryId`, `Description`, `Recurrence`, `DayOfPeriod`, `StartDate`, `EndDate`, `NextDate`, `IsActive`, `UserId` |
+| **Tag** | Тег | `Id`, `Name`, `UserId` |
+| **TransactionTag** | Связь many-to-many Transaction ↔ Tag | `TransactionId`, `TagId` (составной PK) |
+| **SavedFilter** | Сохранённый набор фильтров | `Id`, `Name`, `UserId`, `StartDate`, `EndDate`, `TypeFilter`, `TagFilter`, `Search`, `CategoryFilter`, `MinAmount`, `MaxAmount`, `PageSize` |
 
-### Связи
-
-```
-ApplicationUser 1 ──── * Transaction
-ApplicationUser 1 ──── * Category
-ApplicationUser 1 ──── * Budget
-
-Category 1 ──── * Transaction
-Category 1 ──── * Budget
-
-ApplicationUser * ──── * IdentityRole (через AspNetUserRoles)
-```
-
-### Ограничения
-
-- **UNIQUE(UserId, CategoryId, Year, Month)** на `Budgets` — один бюджет на категорию в месяц для каждого пользователя.
-- **ON DELETE RESTRICT** для `Transaction.CategoryId` — категорию нельзя удалить, если есть транзакции.
-- **ON DELETE CASCADE** для `Budget.CategoryId` — при удалении категории её бюджеты удаляются.
-- **Системные категории** (`UserId = null`) видны всем пользователям и защищены от удаления.
+**Ограничения:**
+- Уникальный индекс `Budget (UserId, CategoryId, Year, Month)`.
+- `Transaction.CategoryId` nullable (для переводов категория не нужна).
+- Системные категории (`IsSystem = true`, `UserId = null`) видны всем, защищены от удаления.
+- Уникальность названий категорий/тегов/сохранённых фильтров — проверка в памяти (без учёта регистра).
+- `TransactionTag` — составной PK `(TransactionId, TagId)`.
 
 ---
 
-## Что реализовано: Backend
+## Функционал
 
-### 1. Управление операциями (`TransactionsController`)
+### 1. Операции (`/Transactions`)
+- CRUD операций: доход, расход, перевод между счетами.
+- Фильтры: даты, тип, тег, поиск по описанию, категория, сумма от/до.
+- Пагинация (10/20/50/100), итоги за период (доходы, расходы, баланс, сбережения).
+- **Теги**: создание/переименование/удаление «на лету» (inline, AJAX), выбор тегов у операции.
+- **Сохранённые фильтры**: кнопка «💾 Сохранить», бейджи с именами (применение/удаление).
+- **Панель месяцев**: кнопки `Янв…Дек` (активная — `btn-primary`), выбор года.
+- **Карточки** (Доходы/Расходы/Баланс/Сбережения) — интерактивные (клик → фильтр / страница), быстрые кнопки ⬆/⬇ на «Сбережениях» (модалка + `QuickTransfer`).
+- **Экспорт CSV** (с учётом фильтров, колонка «Теги», BOM).
+- **Импорт CSV** (см. ниже).
 
-- `Index` — список с фильтрами по датам и типу, пагинация (10/20/50/100), итоги за период (доходы, расходы, баланс).
-- `Create` (GET/POST) — добавление операции с проверкой, что категория принадлежит пользователю или системная.
-- `Edit` (GET/POST) — редактирование с проверкой владельца.
-- `DeleteConfirmed` (POST) — удаление с проверкой владельца.
-- `ExportCsv` — выгрузка в CSV с учётом фильтров, BOM для Excel, экранирование `;` и переводов строк в описании.
+### 2. Категории (`/Categories`)
+- CRUD, системные (IsSystem) + свои, фильтрация по типу, уникальность названий (без учёта регистра, включая системные), защита от удаления используемых.
 
-### 2. Управление категориями (`CategoriesController`)
+### 3. Бюджеты (`/Budgets`)
+- Месячные лимиты по расходным категориям, прогресс-бары (зелёный/жёлтый/красный), бейджи «Близко к лимиту» / «Перерасход!», сводка.
 
-- `Index` — список своих + системных категорий.
-- `Create` (GET/POST) — создание категории с привязкой к `UserId`.
-- `DeleteConfirmed` (POST) — удаление только своих категорий; системные защищены; при наличии транзакций/бюджетов удаление блокируется.
+### 4. Сбережения (`/Savings`)
+- Отдельный счёт, график накоплений (12 мес.), история переводов, **цели накоплений** (прогресс-бар, дедлайн, «Достигнута!»).
 
-### 3. Бюджетирование (`BudgetsController`)
+### 5. Регулярные транзакции (`/Recurring`)
+- Шаблоны (Daily/Weekly/Monthly/Yearly), фоновая служба, «Создать сейчас», пауза/возобновление, удаление.
 
-- `Index(year, month)` — список бюджетов на выбранный месяц с расчётом `Spent`, `Percent`, `IsOverBudget`, `ProgressClass`.
-- `Create` (GET/POST) — создание бюджета только для расходной категории, проверка уникальности `(UserId, CategoryId, Year, Month)`.
-- `Edit` (GET/POST) — редактирование с проверкой владельца и уникальности.
-- `DeleteConfirmed` (POST) — удаление с проверкой владельца.
+### 6. Аналитика (`/Dashboard`)
+- Фильтры: месяцы, «Год», select года, select расходной категории.
+- KPI-карточки: Реальный доход, Расходы, Баланс, **Норма сбережений** (пороги `≤0` → danger, `<10` → warning, `≥10` → success; под процентом — «отложено/перерасход … ₽»).
+- **Сравнение с прошлым периодом** (`↑/↓ %`) в KPI.
+- Средний чек + количество операций.
+- Графики: линейный (по дням при выборе месяца, по месяцам для года/12 мес.), donut (структура расходов), bar (топ-5 категорий).
+- По умолчанию — текущий месяц (по дням).
 
-### 4. Аналитика (`DashboardController`)
+### 7. Движение средств (`/CashFlow`)
+- Отдельная страница, общий поток доходов/расходов (без категории).
+- Фильтры: «Текущий год», «2/3/5 лет», «Диапазон лет» (с–по), select года, select месяца («Весь год» + 12 месяцев).
+- График: линейный плавный с градиентной заливкой (при выборе месяца — по дням; иначе — по месяцам).
+- Сводка: «Движение средств: +X ₽», «Доход X ₽ · Расход Y ₽».
+- Tooltip с балансом.
 
-- `Index` — страница дашборда.
-- `GetMonthlyData` — JSON: доходы/расходы по 12 месяцам (непрерывный ряд, пустые месяцы = 0).
-- `GetExpensesByCategory` — JSON: структура расходов по категориям.
-- `GetTopExpenseCategories` — JSON: топ-5 категорий расходов.
+### 8. Импорт CSV (`/Import`)
+- Загрузка CSV, `CsvHelper`, детекция кодировки (UTF-8 / Windows-1251 / BOM), лимит 5 МБ.
+- Предпросмотр с редактированием (дата, сумма, тип, описание, категория, включение).
+- Дедупликация (`ImportRowHash` SHA-256 + `ImportBatchId`), один запрос на дубликаты.
+- Транзакция БД (всё или ничего), отчёт о пропущенных строках.
 
-### 5. Аутентификация и авторизация
+### 9. Тёмная тема
+- Кнопка 🌙/☀️ в навбаре, `data-bs-theme`, сохранение в `localStorage`, автоопределение системной темы.
 
-- ASP.NET Core Identity: регистрация, вход, выход, хеширование паролей.
-- `[Authorize]` на всех контроллерах, работающих с пользовательскими данными.
-- Изоляция данных по `UserId` во всех запросах.
-- Проверка владельца при редактировании/удалении (чужой `id` → `404`).
-- Роль `Admin` создаётся при старте (задел на админ-панель).
-
-### 6. Инфраструктура
-
-- EF Core Migrations, `db.Database.Migrate()` при старте.
-- `UseForwardedHeaders` для работы за Nginx.
-- Dockerfile (multi-stage build) + `docker-compose.yml` (app + nginx).
-- `nginx.conf` с проксированием на `web:8080`.
+### 10. Главная страница
+- Герой-секция, карточки разделов (Транзакции, Категории, Аналитика, Бюджеты, Отчеты, Сбережения).
 
 ---
 
-## Что реализовано: Frontend
+## Сервисы
 
-### 1. Навигация и общий layout (`_Layout.cshtml`)
-
-- Навбар с брендом «📊 FinanceTracker», ссылками на «💳 Финансы», «📂 Категории», «📈 Дашборд», «💰 Бюджеты».
-- Блок пользователя справа: имя + «Выйти» (если залогинен) или «Регистрация» / «Вход».
-- Адаптивное сворачивание в «бургер» на мобильных (Bootstrap navbar).
-
-### 2. Страница операций (`Transactions/Index.cshtml`)
-
-- Три карточки итогов: «Доходы за период» (зелёная), «Расходы за период» (красная), «Баланс за период» (синяя/жёлтая в зависимости от знака).
-- Форма фильтрации: даты «с»/«по», тип (все/доходы/расходы), размер страницы, кнопка «Применить».
-- Таблица операций: дата, тип (бейдж), категория, описание, сумма (с `+`/`-` и цветом), действия.
-- Пагинация с сохранением фильтров в URL.
-- Кнопка «📥 Экспорт в CSV» с передачей текущих фильтров.
-
-### 3. Формы операций (`Create.cshtml`, `Edit.cshtml`)
-
-- Валидация на клиенте (`_ValidationScriptsPartial`).
-- Динамическая фильтрация категорий по выбранному типу (JavaScript: скрывает `option` с неподходящим `data-type`).
-- Поля: тип, категория, сумма, дата, описание.
-
-### 4. Страница категорий (`Categories/Index.cshtml`)
-
-- Таблица: название, тип (бейдж), кнопка «Удалить».
-- Сообщение об ошибке через `TempData["ErrorMessage"]`, если категорию нельзя удалить.
-
-### 5. Страница бюджетов (`Budgets/Index.cshtml`)
-
-- Переключатель месяца/года.
-- Сводка: «Общий лимит» и «Израсходовано».
-- Карточки бюджетов: название категории, бейджи «Близко к лимиту» / «Перерасход!», прогресс-бар с цветовой индикацией (зелёный → жёлтый → красный), подпись «Осталось / Превышение».
-- Кнопки «Изменить» / «Удалить».
-
-### 6. Дашборд (`Dashboard/Index.cshtml`)
-
-- **Линейный график** — доходы vs расходы по 12 месяцам (две линии с заливкой).
-- **Donut** — структура расходов по категориям.
-- **Bar** — топ-5 категорий расходов.
-- Подсказки при наведении с суммами в рублях (`Intl.NumberFormat('ru-RU')`).
-- Данные подгружаются через `fetch` к JSON-эндпоинтам.
-
-### 7. Страницы Identity
-
-- Стандартные Razor Pages из `Microsoft.AspNetCore.Identity.UI`: `/Identity/Account/Login`, `/Register`, `/Logout`, `/Manage` и др.
-- Единый стиль с основным приложением (Bootstrap).
+| Сервис | Ответственность |
+|---|---|
+| `TransactionQueryService` | Фильтрация, итоги, пагинация, `TransactionsIndexViewModel`, `BuildBaseQuery` (общий для Index/ExportCsv) |
+| `TransactionService` | Создание/редактирование/удаление транзакции + привязка тегов |
+| `TransferService` | `QuickTransfer` (пополнение/снятие сбережений, проверка достаточности) |
+| `CsvExportService` | Формирование CSV (BOM, экранирование, теги) |
+| `CsvImportService` | Декодирование (UTF-8/1251/BOM), парсинг CSV (`CsvHelper`) |
+| `RecurringTransactionsWorker` | `BackgroundService`: генерация регулярных транзакций |
 
 ---
 
 ## Руководство пользователя
 
-### Регистрация и вход
-
-1. Откройте приложение по адресу (локально — `https://localhost:xxxx`, на сервере — `http://<IP>` или домен).
-2. Нажмите **«Регистрация»** в правом верхнем углу.
-3. Введите email и пароль (минимум 6 символов, хотя бы одна цифра).
-4. После регистрации вы автоматически войдёте в систему.
-
-### Добавление операции
-
-1. Перейдите в **«💳 Финансы»**.
-2. Нажмите **«+ Добавить операцию»**.
-3. Выберите тип (доход/расход) — список категорий отфильтруется автоматически.
-4. Укажите категорию, сумму, дату, описание (необязательно).
-5. Нажмите **«Сохранить»**.
-
-### Фильтрация и итоги
-
-1. На странице «Финансы» задайте период («с»/«по») и тип.
-2. Нажмите **«Применить»** — таблица и карточки итогов пересчитаются.
-3. Переключайте страницы пагинации — фильтры сохраняются.
-
-### Экспорт в CSV
-
-1. На странице «Финансы» задайте нужные фильтры.
-2. Нажмите **«📥 Экспорт в CSV»**.
-3. Файл `transactions_YYYYMMDD_YYYYMMDD.csv` скачается и откроется в Excel с корректной кириллицей.
-
-### Управление категориями
-
-1. Перейдите в **«📂 Категории»**.
-2. Нажмите **«+ Добавить категорию»**, укажите название и тип.
-3. Для удаления нажмите **«Удалить»** — системные категории и используемые в операциях удалить нельзя (появится сообщение).
-
-### Бюджеты
-
-1. Перейдите в **«💰 Бюджеты»**.
-2. Выберите месяц и год (или нажмите «Текущий месяц»).
-3. Нажмите **«+ Добавить бюджет»**, выберите расходную категорию и лимит.
-4. Прогресс-бар покажет, сколько израсходовано:
-   - зелёный — до 80%,
-   - жёлтый — 80–100%,
-   - красный — перерасход + бейдж «Перерасход!».
-
-### Дашборд
-
-1. Перейдите в **«📈 Дашборд»**.
-2. Изучите три графика: динамику по месяцам, структуру расходов, топ-5 категорий.
-3. Наведите курсор на точки/сектора — появятся суммы в рублях.
-
-### Выход
-
-Нажмите **«Выйти»** в правом верхнем углу.
+1. **Регистрация/вход** — `/Identity/Account/Register`, `/Login`.
+2. **Транзакции** — `/Transactions`: добавление, фильтры, поиск, теги, сохранённые фильтры, экспорт/импорт CSV.
+3. **Категории** — `/Categories`: свои + системные, редактирование/удаление.
+4. **Бюджеты** — `/Budgets`: лимиты на месяц, прогресс.
+5. **Сбережения** — `/Savings`: переводы, цели, график.
+6. **Регулярные** — `/Recurring`: шаблоны, «Создать сейчас».
+7. **Аналитика** — `/Dashboard`: KPI, графики, сравнение с прошлым.
+8. **Движение средств** — `/CashFlow`: общий поток, периоды (N лет, диапазон, месяц).
+9. **Импорт CSV** — `/Import`: загрузка, предпросмотр, импорт.
+10. **Тёмная тема** — кнопка в навбаре.
 
 ---
 
 ## Запуск локально
-
-### Требования
-
-- .NET 8 SDK
-- Visual Studio 2022 (или VS Code + C# Dev Kit)
-
-### Шаги
 
 ```bash
 git clone https://github.com/SergeyZabegaev/FinanceTracker.git
@@ -328,174 +226,60 @@ dotnet ef database update   # или просто запустить — Program
 dotnet run
 ```
 
-Откройте `https://localhost:xxxx` (порт указан в консоли).
-
-> Локально используется строка подключения из `appsettings.Development.json` (`Data Source=financetracker.db`). Файл БД создаётся в корне проекта.
+Откройте `https://localhost:xxxx`. Локально используется `appsettings.Development.json` (`Data Source=financetracker.db`).
 
 ---
 
 ## Деплой на сервер (Docker + Nginx)
 
-### Требования
+Структура (в корне): `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `.dockerignore`.
 
-- Виртуальная машина Ubuntu 22.04 (Yandex Cloud)
-- Установленный Docker + Docker Compose
-- Открытые порты 22, 80 (и 443, если настроен HTTPS)
+`Dockerfile` (multi-stage): сборка `mcr.microsoft.com/dotnet/sdk:8.0`, запуск `mcr.microsoft.com/dotnet/aspnet:8.0`, `ASPNETCORE_URLS=http://+:8080`, `ENTRYPOINT ["dotnet", "FinanceTracker.dll"]`.
 
-### Структура для деплоя (в корне проекта)
+`docker-compose.yml`: сервисы `web` (build ., expose 8080, volume `./data:/app/data`) и `nginx` (ports 80/443, volume `./nginx.conf:/etc/nginx/nginx.conf`, depends_on web).
 
-```
-FinanceTracker/
-├── Dockerfile
-├── docker-compose.yml
-├── nginx.conf
-├── .dockerignore
-└── ... (исходники)
-```
+`nginx.conf`: `proxy_pass http://web:8080;`, `X-Forwarded-For`, `X-Forwarded-Proto`.
 
-### `Dockerfile` (multi-stage)
+`appsettings.json`: `Data Source=/app/data/financetracker.db`; `appsettings.Development.json`: `Data Source=financetracker.db`.
 
-```dockerfile
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
-WORKDIR /source
-COPY *.csproj ./
-RUN dotnet restore
-COPY . ./
-RUN dotnet publish -c Release -o /app --no-restore
+`Program.cs`: `UseForwardedHeaders` (первым), `db.Database.Migrate()`.
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
-WORKDIR /app
-COPY --from=build /app ./
-ENV ASPNETCORE_URLS=http://+:8080
-EXPOSE 8080
-ENTRYPOINT ["dotnet", "FinanceTracker.dll"]
-```
-
-### `docker-compose.yml`
-
-```yaml
-services:
-  web:
-    build: .
-    container_name: financetracker-app
-    restart: always
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-    expose:
-      - "8080"
-    volumes:
-      - ./data:/app/data
-
-  nginx:
-    image: nginx:latest
-    container_name: financetracker-proxy
-    restart: always
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf
-    depends_on:
-      - web
-```
-
-### `nginx.conf`
-
-```nginx
-events { worker_connections 1024; }
-
-http {
-    server {
-        listen 80;
-        server_name _;
-
-        location / {
-            proxy_pass http://web:8080;
-            proxy_http_version 1.1;
-            proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection keep-alive;
-            proxy_set_header Host $host;
-            proxy_cache_bypass $http_upgrade;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-        }
-    }
-}
-```
-
-### `appsettings.json` (production)
-
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Data Source=/app/data/financetracker.db"
-}
-```
-
-### `appsettings.Development.json` (локально)
-
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Data Source=financetracker.db"
-}
-```
-
-### Запуск на сервере
-
+Запуск на сервере:
 ```bash
 git clone https://github.com/SergeyZabegaev/FinanceTracker.git
 cd FinanceTracker
 sudo docker compose up -d --build
 ```
+Проверка: `sudo docker compose ps`, `sudo docker compose logs web --tail=50`.
 
-Проверка:
-
-```bash
-sudo docker compose ps
-sudo docker compose logs web --tail=50
-```
-
-Сайт доступен по `http://<публичный_IP>`.
-
-> ⚠️ Если порт 80 занят системным Nginx — остановите его: `sudo systemctl stop nginx && sudo systemctl disable nginx`.
-
----
-
-## Диаграммы
-
-В репозитории (папка `docs/`) лежат PlantUML-исходники:
-
-- `docs/class-diagram.puml` — диаграмма классов.
-- `docs/use-case.puml` — диаграмма вариантов использования.
-- `docs/er-diagram.puml` — ER-диаграмма базы данных.
-
-Отрендерить можно на `https://www.plantuml.com/plantuml/uml/` или в VS Code (расширение PlantUML, `Alt+D`).
+> Если порт 80 занят системным Nginx — `sudo systemctl stop nginx && sudo systemctl disable nginx`.
 
 ---
 
 ## Безопасность
 
-- **Хеширование паролей** — ASP.NET Core Identity (PBKDF2).
-- **CSRF-защита** — `[ValidateAntiForgeryToken]` на всех POST-методах.
-- **Изоляция данных** — фильтрация по `UserId` во всех запросах; проверка владельца при редактировании/удалении.
-- **Защита системных данных** — системные категории (`UserId = null`) нельзя удалить.
-- **`[Authorize]`** на всех контроллерах, работающих с пользовательскими данными.
-- **Forwarded Headers** — корректная работа за прокси (реальный протокол/IP).
-- **BOM в CSV** — защита от «кракозябр» в Excel (не безопасность, но качество).
+- **ASP.NET Core Identity**: хеширование паролей (PBKDF2), куки (Data Protection), роли.
+- **`[Authorize]`** на всех контроллерах с пользовательскими данными.
+- **Изоляция по `UserId`**: все запросы фильтруются; проверка владельца при редактировании/удалении.
+- **CSRF**: `[ValidateAntiForgeryToken]` на POST.
+- **Защита системных категорий** (`IsSystem = true`) от удаления/редактирования.
+- **Импорт CSV**: лимит 5 МБ, детекция кодировки, дедупликация, транзакция БД.
+- **Forwarded Headers** для корректной работы за прокси.
+- **Тёмная тема**: `data-bs-theme` + localStorage.
 
 ---
 
 ## Возможные направления развития
 
-- Импорт банковских выписок из CSV.
-- Регулярные транзакции (`BackgroundService`).
-- Автокатегоризация по правилам (подстрока в описании → категория).
-- Цели накоплений.
-- Теги к транзакциям.
-- Тёмная тема (Bootstrap 5 `data-bs-theme`).
-- HTTPS через Let's Encrypt (certbot + Nginx).
-- Юнит- и интеграционные тесты (xUnit).
-- Переход на PostgreSQL для production.
-- CI/CD через GitHub Actions.
+- Перенос на **PostgreSQL** (ILIKE + pg_trgm для поиска, `SUM(decimal)` в SQL).
+- **Сканирование чеков** (QR + API ФНС / proverkacheka.com).
+- **Автокатегоризация** по правилам (подстрока → категория).
+- **Тепловая карта** расходов по дням, **сравнение бюджетов** (план/факт).
+- **Мультивалютность**, **общие кошельки**, **налоговые метки**.
+- **xUnit-тесты** на сервисы.
+- **HTTPS** (Let's Encrypt) + домен.
+- **CI/CD** (GitHub Actions).
+- **Смена визуальной стилистики** (Bootstrap-шаблон / Tailwind / Blazor).
 
 ---
 
