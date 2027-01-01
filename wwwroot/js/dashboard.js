@@ -64,7 +64,7 @@
                     (data.balance >= 0 ? 'отложено ' : 'перерасход ') + formatRub(Math.abs(data.balance));
 
                 const savingsCard = document.getElementById('kpiSavingsCard');
-                savingsCard.classList.remove('bg-info', 'bg-warning', 'bg-success', 'bg-danger');
+                savingsCard.classList.remove('bg-info', 'bg-warning', 'bg-success', 'bg-danger', 'bg-primary');
                 savingsCard.classList.add(data.savingsRateClass || 'bg-info');
                 // Средний чек и количество операций
                 const avgEl = document.getElementById('kpiAverageExpense');

@@ -4,10 +4,10 @@ namespace FinanceTracker.Models;
 
 public enum RecurrenceType
 {
-    Daily,      
-    Weekly,     
-    Monthly,    
-    Yearly      
+    Daily,
+    Weekly,
+    Monthly,
+    Yearly
 }
 
 public class RecurringTransaction
@@ -23,20 +23,29 @@ public class RecurringTransaction
     [Display(Name = "Тип операции")]
     public TransactionType Type { get; set; }
 
-    [Required(ErrorMessage = "Категория обязательна")]
     [Display(Name = "Категория")]
-    public int CategoryId { get; set; }
+    public int? CategoryId { get; set; }
 
     public Category? Category { get; set; }
 
     [Display(Name = "Описание")]
     public string? Description { get; set; }
 
+    [Required(ErrorMessage = "Счёт обязателен")]
+    [Display(Name = "Счёт")]
+    public int AccountId { get; set; }
+
+    public Account? Account { get; set; }
+
+    [Display(Name = "Счёт-получатель")]
+    public int? ToAccountId { get; set; }
+
+    public Account? ToAccount { get; set; }
+
     [Required]
     [Display(Name = "Периодичность")]
     public RecurrenceType Recurrence { get; set; } = RecurrenceType.Monthly;
 
-    // День месяца для Monthly (1..31) или день недели для Weekly (0..6, 0 = воскресенье)
     [Display(Name = "День месяца / день недели")]
     public int? DayOfPeriod { get; set; }
 

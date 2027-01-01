@@ -1,8 +1,6 @@
 ﻿// NotificationService
-// Вычисляет уведомления «на лету»:
-//  - превышение/приближение к лимиту бюджета (текущий месяц)
-//  - достижение/приближение к цели накоплений
-// Без хранения в БД — всегда актуально.
+// Уведомления: бюджеты (перерасход/близко) + цели (достигнута/близко).
+// Сбережения — через AccountService (сумма по Savings-счетам).
 
 using FinanceTracker.Data;
 using FinanceTracker.Models;
@@ -14,10 +12,12 @@ namespace FinanceTracker.Services;
 public class NotificationService
 {
     private readonly ApplicationDbContext _context;
+    private readonly AccountService _accountService;
 
-    public NotificationService(ApplicationDbContext context)
+    public NotificationService(ApplicationDbContext context, AccountService accountService)
     {
         _context = context;
+        _accountService = accountService;
     }
 
     public async Task<List<NotificationViewModel>> GetForUserAsync(string userId)
@@ -88,20 +88,7 @@ public class NotificationService
         }
 
         // --- Цели накоплений ---
-        var rawTransfers = await _context.Transactions
-            .Where(t => t.UserId == userId && t.Type == TransactionType.Transfer)
-            .Select(t => new { t.Amount, t.TransferDirection })
-            .ToListAsync();
-
-        var totalToSavings = rawTransfers
-            .Where(x => x.TransferDirection == TransferDirection.ToSavings)
-            .Sum(x => x.Amount);
-
-        var totalFromSavings = rawTransfers
-            .Where(x => x.TransferDirection == TransferDirection.FromSavings)
-            .Sum(x => x.Amount);
-
-        var totalSavings = totalToSavings - totalFromSavings;
+        var totalSavings = await _accountService.GetSavingsTotalAsync(userId);
 
         var goals = await _context.SavingsGoals
             .Where(g => g.UserId == userId)
@@ -140,7 +127,6 @@ public class NotificationService
             }
         }
 
-        // Сортировка: danger → warning → info → success
         var order = new Dictionary<string, int>
         {
             ["danger"] = 0,

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using FinanceTracker.Data;
 using FinanceTracker.Models;
 using FinanceTracker.ViewModels;
+using FinanceTracker.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,39 +14,56 @@ public class SavingsController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly AccountService _accountService;
 
     public SavingsController(ApplicationDbContext context,
-                             UserManager<ApplicationUser> userManager)
+                             UserManager<ApplicationUser> userManager,
+                             AccountService accountService)
     {
         _context = context;
         _userManager = userManager;
+        _accountService = accountService;
     }
 
     // GET: Savings
     public async Task<IActionResult> Index()
     {
         var userId = _userManager.GetUserId(User);
+        await _accountService.EnsureDefaultAccountsAsync(userId);
 
+        var savingsAccounts = await _context.Accounts
+            .Where(a => a.UserId == userId && a.Type == AccountType.Savings)
+            .ToListAsync();
+
+        var savingsIds = savingsAccounts.Select(a => a.Id).ToList();
+
+        // История переводов (Transfer), связанных со сберегательными счетами
         var transfers = await _context.Transactions
-            .Where(t => t.UserId == userId && t.Type == TransactionType.Transfer)
+            .Where(t => t.UserId == userId
+                        && t.Type == TransactionType.Transfer
+                        && (savingsIds.Contains(t.AccountId)
+                            || (t.ToAccountId != null && savingsIds.Contains(t.ToAccountId.Value))))
+            .Include(t => t.Account)
+            .Include(t => t.ToAccount)
             .OrderByDescending(t => t.Date)
             .ThenByDescending(t => t.Id)
             .ToListAsync();
 
+        var totalSavings = await _accountService.GetSavingsTotalAsync(userId);
+
         var totalToSavings = transfers
-            .Where(t => t.TransferDirection == TransferDirection.ToSavings)
+            .Where(t => t.ToAccountId != null && savingsIds.Contains(t.ToAccountId.Value))
             .Sum(t => t.Amount);
 
         var totalFromSavings = transfers
-            .Where(t => t.TransferDirection == TransferDirection.FromSavings)
+            .Where(t => savingsIds.Contains(t.AccountId))
             .Sum(t => t.Amount);
 
+        // Цели
         var goals = await _context.SavingsGoals
             .Where(g => g.UserId == userId)
             .OrderBy(g => g.Deadline ?? DateTime.MaxValue)
             .ToListAsync();
-
-        var totalSavings = totalToSavings - totalFromSavings;
 
         var goalItems = goals.Select(g => new SavingsGoalItemViewModel
         {
@@ -60,7 +78,7 @@ public class SavingsController : Controller
         var vm = new SavingsIndexViewModel
         {
             Transfers = transfers,
-            TotalSavings = totalToSavings - totalFromSavings,
+            TotalSavings = totalSavings,
             TotalToSavings = totalToSavings,
             TotalFromSavings = totalFromSavings,
             Goals = goalItems
@@ -77,36 +95,26 @@ public class SavingsController : Controller
         var start = new DateTime(today.Year, today.Month, 1).AddMonths(-11);
         var userId = _userManager.GetUserId(User);
 
-        var raw = await _context.Transactions
-            .Where(t => t.UserId == userId
-                        && t.Type == TransactionType.Transfer
-                        && t.Date >= start)
-            .Select(t => new { t.Date, t.Amount, t.TransferDirection })
+        var savingsAccounts = await _context.Accounts
+            .Where(a => a.UserId == userId && a.Type == AccountType.Savings)
+            .Select(a => a.Id)
             .ToListAsync();
 
-        var grouped = raw
-            .GroupBy(t => new { t.Date.Year, t.Date.Month })
-            .Select(g => new
-            {
-                Year = g.Key.Year,
-                Month = g.Key.Month,
-                Net = g.Where(x => x.TransferDirection == TransferDirection.ToSavings).Sum(x => x.Amount)
-                    - g.Where(x => x.TransferDirection == TransferDirection.FromSavings).Sum(x => x.Amount)
-            })
-            .OrderBy(x => x.Year).ThenBy(x => x.Month)
-            .ToList();
+        var savingsIds = savingsAccounts.ToList();
 
-        var beforeStart = await _context.Transactions
+        // Все переводы по сберегательным счетам (для начального остатка и динамики)
+        var allTransfers = await _context.Transactions
             .Where(t => t.UserId == userId
                         && t.Type == TransactionType.Transfer
-                        && t.Date < start)
-            .Select(t => new { t.Amount, t.TransferDirection })
+                        && (savingsIds.Contains(t.AccountId)
+                            || (t.ToAccountId != null && savingsIds.Contains(t.ToAccountId.Value))))
+            .Select(t => new { t.Date, t.Amount, t.AccountId, t.ToAccountId })
             .ToListAsync();
 
-        decimal running = beforeStart
-            .Where(x => x.TransferDirection == TransferDirection.ToSavings).Sum(x => x.Amount)
-            - beforeStart
-            .Where(x => x.TransferDirection == TransferDirection.FromSavings).Sum(x => x.Amount);
+        decimal running = allTransfers
+            .Where(t => t.Date < start)
+            .Sum(t => (t.ToAccountId != null && savingsIds.Contains(t.ToAccountId.Value) ? t.Amount : 0m)
+                    - (savingsIds.Contains(t.AccountId) ? t.Amount : 0m));
 
         var labels = new List<string>();
         var cumulative = new List<decimal>();
@@ -114,8 +122,18 @@ public class SavingsController : Controller
         for (int i = 0; i < 12; i++)
         {
             var d = start.AddMonths(i);
-            var item = grouped.FirstOrDefault(x => x.Year == d.Year && x.Month == d.Month);
-            running += item?.Net ?? 0m;
+            var monthStart = new DateTime(d.Year, d.Month, 1);
+            var monthEnd = monthStart.AddMonths(1);
+
+            var monthTransfers = allTransfers
+                .Where(t => t.Date >= monthStart && t.Date < monthEnd)
+                .ToList();
+
+            var net = monthTransfers.Sum(t =>
+                (t.ToAccountId != null && savingsIds.Contains(t.ToAccountId.Value) ? t.Amount : 0m)
+                - (savingsIds.Contains(t.AccountId) ? t.Amount : 0m));
+
+            running += net;
 
             labels.Add(d.ToString("MMM yyyy"));
             cumulative.Add(running);

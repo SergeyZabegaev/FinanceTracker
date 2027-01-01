@@ -78,6 +78,8 @@ public class RecurringTransactionsWorker : BackgroundService
                         CategoryId = r.CategoryId,
                         Description = r.Description,
                         UserId = r.UserId,
+                        AccountId = r.AccountId,
+                        ToAccountId = r.ToAccountId,
                         RecurringTransactionId = r.Id
                     };
 

@@ -1,7 +1,6 @@
 ﻿@model FinanceTracker.ViewModels.SavingsIndexViewModel
 @{
     ViewData["Title"] = "Сбережения";
-    var D = FinanceTracker.Models.TransferDirection.ToSavings;
 }
 
 <div class="container mt-4">
@@ -163,10 +162,11 @@
                         <tbody>
                             @foreach (var item in Model.Transfers)
                             {
+                                var isToSavings = item.ToAccount?.Type == FinanceTracker.Models.AccountType.Savings;
                                 <tr>
                                     <td>@item.Date.ToString("dd.MM.yyyy")</td>
                                     <td>
-                                        @if (item.TransferDirection == D)
+                                        @if (isToSavings)
                                         {
                                             <span class="badge bg-success">→ Сбережения</span>
                                         }
@@ -176,8 +176,8 @@
                                         }
                                     </td>
                                     <td>@item.Description</td>
-                                    <td class="text-end fw-bold @(item.TransferDirection == D ? "text-success" : "text-secondary")">
-                                        @(item.TransferDirection == D ? "+" : "-")@item.Amount.ToString("C")
+                                    <td class="text-end fw-bold @(isToSavings ? "text-success" : "text-secondary")">
+                                        @(isToSavings ? "+" : "-")@item.Amount.ToString("C")
                                     </td>
                                 </tr>
                             }

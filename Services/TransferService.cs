@@ -1,7 +1,6 @@
 ﻿// TransferService
-// Отвечает за: быстрый перевод между основным и сберегательным счётом
-// (QuickTransfer), проверку достаточности средств на сбережениях,
-// создание транзакции типа Transfer.
+// Быстрый перевод между «Основным» и «Сберегательным» счетами.
+// direction: "ToSavings" / "FromSavings" (строкой, как приходит из модалки).
 
 using FinanceTracker.Data;
 using FinanceTracker.Models;
@@ -12,43 +11,34 @@ namespace FinanceTracker.Services;
 public class TransferService
 {
     private readonly ApplicationDbContext _context;
+    private readonly AccountService _accountService;
 
-    public TransferService(ApplicationDbContext context)
+    public TransferService(ApplicationDbContext context, AccountService accountService)
     {
         _context = context;
+        _accountService = accountService;
     }
 
-    /// <summary>
-    /// Выполняет быстрый перевод. Возвращает (success, error).
-    /// </summary>
     public async Task<(bool Success, string? Error)> QuickTransferAsync(
-        string userId,
-        decimal amount,
-        TransferDirection direction)
+        string userId, decimal amount, string direction)
     {
-        if (amount <= 0)
-            return (false, "Сумма должна быть больше нуля.");
+        if (amount <= 0) return (false, "Сумма должна быть больше нуля.");
 
-        if (direction == TransferDirection.None)
+        if (direction != "ToSavings" && direction != "FromSavings")
             return (false, "Не выбрано направление перевода.");
 
-        if (direction == TransferDirection.FromSavings)
+        await _accountService.EnsureDefaultAccountsAsync(userId);
+        var main = await _accountService.GetDefaultAccountAsync(userId);
+        var savings = await _accountService.GetSavingsAccountAsync(userId);
+
+        if (main == null || savings == null)
+            return (false, "Не найдены счета для перевода.");
+
+        if (direction == "FromSavings")
         {
-            var rawTransfers = await _context.Transactions
-                .Where(t => t.UserId == userId && t.Type == TransactionType.Transfer)
-                .Select(t => new { t.Amount, t.TransferDirection })
-                .ToListAsync();
-
-            var currentSavings = rawTransfers
-                .Where(x => x.TransferDirection == TransferDirection.ToSavings)
-                .Sum(x => x.Amount)
-                - rawTransfers
-                .Where(x => x.TransferDirection == TransferDirection.FromSavings)
-                .Sum(x => x.Amount);
-
-            if (currentSavings < amount)
-                return (false,
-                    $"Недостаточно средств на сберегательном счёте. Доступно: {currentSavings:C}");
+            var savingsBalance = await _accountService.GetBalanceAsync(savings.Id);
+            if (savingsBalance < amount)
+                return (false, $"Недостаточно средств на сберегательном счёте. Доступно: {savingsBalance:C}");
         }
 
         var transaction = new Transaction
@@ -56,11 +46,10 @@ public class TransferService
             Amount = amount,
             Date = DateTime.Today,
             Type = TransactionType.Transfer,
-            TransferDirection = direction,
+            AccountId = direction == "ToSavings" ? main.Id : savings.Id,
+            ToAccountId = direction == "ToSavings" ? savings.Id : main.Id,
             CategoryId = null,
-            Description = direction == TransferDirection.ToSavings
-                ? "Пополнение сбережений"
-                : "Снятие со сбережений",
+            Description = direction == "ToSavings" ? "Пополнение сбережений" : "Снятие со сбережений",
             UserId = userId
         };
 

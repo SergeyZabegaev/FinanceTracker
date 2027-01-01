@@ -112,7 +112,7 @@ public class DashboardController : Controller
         string savingsRateClass;
         if (savingsRate <= 0m) savingsRateClass = "bg-danger";
         else if (savingsRate < 10m) savingsRateClass = "bg-warning";
-        else savingsRateClass = "bg-success";
+        else savingsRateClass = "bg-primary";
 
         var avgExpense = 0m;
         {

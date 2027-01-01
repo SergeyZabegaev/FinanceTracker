@@ -21,15 +21,19 @@ public class ImportController : Controller
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly CsvImportService _csvService;
+    private readonly AccountService _accountService;
 
     public ImportController(ApplicationDbContext context,
                             UserManager<ApplicationUser> userManager,
-                            CsvImportService csvService)
+                            CsvImportService csvService,
+                            AccountService accountService)
     {
         _context = context;
         _userManager = userManager;
         _csvService = csvService;
+        _accountService = accountService;
     }
+
 
     // GET: Import
     public IActionResult Index()
@@ -135,6 +139,13 @@ public class ImportController : Controller
     public async Task<IActionResult> Confirm(List<ImportRowInput> rows, string? fileName)
     {
         var userId = _userManager.GetUserId(User);
+        await _accountService.EnsureDefaultAccountsAsync(userId);
+        var mainAccount = await _accountService.GetDefaultAccountAsync(userId);
+        if (mainAccount == null)
+        {
+            TempData["ErrorMessage"] = "Не найден основной счёт для импорта.";
+            return RedirectToAction("Index", "Transactions");
+        }
 
         if (rows == null || !rows.Any())
         {
@@ -257,6 +268,7 @@ public class ImportController : Controller
                     CategoryId = x.Row.CategoryId,
                     Description = x.Row.Description,
                     UserId = userId,
+                    AccountId = mainAccount.Id,
                     ImportBatchId = batchId,
                     ImportRowHash = hash
                 });

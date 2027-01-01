@@ -1,6 +1,7 @@
 ﻿// CsvExportService
-// Отвечает за: формирование CSV-файла (заголовки, экранирование ;
-// и переводов строк, колонка «Теги», BOM для Excel) по отфильтрованным транзакциям.
+// Формирует CSV: дата, тип, счёт, счёт-получатель, категория, описание, теги, сумма.
+// Для Transfer — счёт-источник и счёт-получатель (Account/ToAccount).
+// BOM для Excel, экранирование ; и переводов строк.
 
 using System.Globalization;
 using System.Text;
@@ -10,13 +11,10 @@ namespace FinanceTracker.Services;
 
 public class CsvExportService
 {
-    /// <summary>
-    /// Формирует CSV (байты с BOM) по списку транзакций (с Category и TransactionTags/Tag).
-    /// </summary>
     public byte[] BuildCsv(IEnumerable<Transaction> transactions)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Дата;Тип;Категория;Описание;Теги;Сумма");
+        sb.AppendLine("Дата;Тип;Счёт;Счёт-получатель;Категория;Описание;Теги;Сумма");
 
         foreach (var t in transactions)
         {
@@ -24,13 +22,14 @@ public class CsvExportService
             {
                 TransactionType.Income => "Доход",
                 TransactionType.Expense => "Расход",
-                TransactionType.Transfer => t.TransferDirection == TransferDirection.ToSavings
-                    ? "Перевод → Сбережения"
-                    : "Перевод ← Со сбережений",
+                TransactionType.Transfer => "Перевод",
                 _ => "?"
             };
 
+            var account = t.Account?.Name ?? "";
+            var toAccount = t.Type == TransactionType.Transfer ? (t.ToAccount?.Name ?? "") : "";
             var category = t.Category?.Name ?? "";
+
             var description = (t.Description ?? string.Empty)
                 .Replace(";", ",")
                 .Replace("\r", " ")
@@ -42,7 +41,7 @@ public class CsvExportService
 
             var amount = t.Amount.ToString("0.00", CultureInfo.InvariantCulture);
 
-            sb.AppendLine($"{t.Date:yyyy-MM-dd};{type};{category};{description};{tags};{amount}");
+            sb.AppendLine($"{t.Date:yyyy-MM-dd};{type};{account};{toAccount};{category};{description};{tags};{amount}");
         }
 
         var preamble = Encoding.UTF8.GetPreamble();

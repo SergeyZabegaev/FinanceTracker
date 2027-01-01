@@ -17,12 +17,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Tag> Tags { get; set; }
     public DbSet<TransactionTag> TransactionTags { get; set; }
     public DbSet<SavedFilter> SavedFilters { get; set; }
+    public DbSet<Account> Accounts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        base.OnModelCreating(modelBuilder);   // <-- ОБЯЗАТЕЛЬНО: настройка Identity-таблиц
+        base.OnModelCreating(modelBuilder);   // настройка Identity-таблиц
 
-        // Начальные данные (Сидинг) категорий
         // Начальные данные (Сидинг) категорий
         modelBuilder.Entity<Category>().HasData(
             // Доходы (системные)
@@ -57,7 +57,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany()
             .HasForeignKey(b => b.CategoryId)
             .OnDelete(DeleteBehavior.Cascade);
-        
+
         // === Цели накоплений ===
         modelBuilder.Entity<SavingsGoal>()
             .HasOne<ApplicationUser>()
@@ -76,6 +76,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasOne(r => r.Category)
             .WithMany()
             .HasForeignKey(r => r.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RecurringTransaction>()
+            .HasOne(r => r.Account)
+            .WithMany()
+            .HasForeignKey(r => r.AccountId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RecurringTransaction>()
+            .HasOne(r => r.ToAccount)
+            .WithMany()
+            .HasForeignKey(r => r.ToAccountId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // === Теги ===
@@ -99,6 +111,25 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany()
             .HasForeignKey(tt => tt.TagId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // === Счета ===
+        modelBuilder.Entity<Account>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(a => a.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Transaction>()
+            .HasOne(t => t.Account)
+            .WithMany()
+            .HasForeignKey(t => t.AccountId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Transaction>()
+            .HasOne(t => t.ToAccount)
+            .WithMany()
+            .HasForeignKey(t => t.ToAccountId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // === Сохранённые фильтры ===
         modelBuilder.Entity<SavedFilter>()

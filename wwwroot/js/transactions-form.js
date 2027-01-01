@@ -1,21 +1,23 @@
-﻿// Фильтрация категорий по типу операции + показ/скрытие блока направления перевода.
-// Используется на страницах Create и Edit.
+﻿// Форма транзакции (Create/Edit):
+// - фильтрация категорий по типу (Income/Expense)
+// - показ/скрытие блока «Счёт-получатель» при Type = Transfer
+// - скрытие блока «Категория» при Type = Transfer
 (function () {
     const typeSelect = document.getElementById('typeSelect');
-    const transferBlock = document.getElementById('transferDirectionBlock');
+    const toAccountBlock = document.getElementById('toAccountBlock');
     const categoryBlock = document.getElementById('categoryBlock');
     const categorySelect = document.getElementById('categorySelect');
 
-    if (!typeSelect || !categorySelect) return;
+    if (!typeSelect) return;
 
     function updateFormVisibility() {
         const selectedType = typeSelect.value;
         const isTransfer = selectedType === 'Transfer';
 
-        if (transferBlock) transferBlock.style.display = isTransfer ? 'block' : 'none';
+        if (toAccountBlock) toAccountBlock.style.display = isTransfer ? 'block' : 'none';
         if (categoryBlock) categoryBlock.style.display = isTransfer ? 'none' : 'block';
 
-        if (!isTransfer) {
+        if (!isTransfer && categorySelect) {
             const options = categorySelect.options;
             for (let i = 0; i < options.length; i++) {
                 const opt = options[i];

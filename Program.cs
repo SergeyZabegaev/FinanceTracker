@@ -24,6 +24,7 @@ builder.Services.AddScoped<TransactionService>();
 builder.Services.AddScoped<TransferService>();
 builder.Services.AddScoped<CsvExportService>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<AccountService>();
 
 // 4. Identity
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>

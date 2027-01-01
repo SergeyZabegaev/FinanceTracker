@@ -2,7 +2,6 @@
 @{
     ViewData["Title"] = "Учет финансов";
     var T = FinanceTracker.Models.TransactionType.Transfer;
-    var D = FinanceTracker.Models.TransferDirection.ToSavings;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
 
@@ -63,14 +62,19 @@
             "Янв","Фев","Мар","Апр","Май","Июн",
             "Июл","Авг","Сен","Окт","Ноя","Дек"
         };
+
+        var isYearActive = (Model.StartDate.Year == currentYear
+                            && Model.EndDate.Year == currentYear
+                            && Model.StartDate.Month == 1 && Model.StartDate.Day == 1
+                            && Model.EndDate.Month == 12 && Model.EndDate.Day == 31);
     }
 
-    <!-- Панель месяцев: прямоугольные кнопки + выбор года -->
+    <!-- Панель месяцев + Год + год -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-        <div class="d-flex flex-wrap gap-1" role="group" aria-label="Выбор месяца">
+        <div class="d-flex flex-wrap gap-1" role="group" aria-label="Выбор периода">
             @for (int m = 1; m <= 12; m++)
             {
-                var isActive = (m == currentMonth);
+                var isActive = (m == currentMonth && !isYearActive);
                 <a asp-action="Index"
                    asp-route-startDate="@(new DateTime(currentYear, m, 1).ToString("yyyy-MM-dd"))"
                    asp-route-endDate="@(new DateTime(currentYear, m, DateTime.DaysInMonth(currentYear, m)).ToString("yyyy-MM-dd"))"
@@ -84,27 +88,20 @@
                    class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary")">
                     @monthNames[m - 1]
                 </a>
-
             }
-                @{
-                var isYearActive = (Model.StartDate.Year == currentYear
-                                    && Model.EndDate.Year == currentYear
-                                    && Model.StartDate.Month == 1 && Model.StartDate.Day == 1
-                                    && Model.EndDate.Month == 12 && Model.EndDate.Day == 31);
-            }
-                <a asp-action="Index"
-                   asp-route-startDate="@(new DateTime(currentYear, 1, 1).ToString("yyyy-MM-dd"))"
-                   asp-route-endDate="@(new DateTime(currentYear, 12, 31).ToString("yyyy-MM-dd"))"
-                   asp-route-typeFilter="@Model.TypeFilter"
-                   asp-route-tagFilter="@Model.TagFilter"
-                   asp-route-search="@Model.Search"
-                   asp-route-categoryFilter="@Model.CategoryFilter"
-                   asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
-                   asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
-                   asp-route-pageSize="@Model.PageSize"
-                   class="btn btn-sm @(isYearActive ? "btn-primary" : "btn-outline-secondary")">
-                    Год
-                </a>
+            <a asp-action="Index"
+               asp-route-startDate="@(new DateTime(currentYear, 1, 1).ToString("yyyy-MM-dd"))"
+               asp-route-endDate="@(new DateTime(currentYear, 12, 31).ToString("yyyy-MM-dd"))"
+               asp-route-typeFilter="@Model.TypeFilter"
+               asp-route-tagFilter="@Model.TagFilter"
+               asp-route-search="@Model.Search"
+               asp-route-categoryFilter="@Model.CategoryFilter"
+               asp-route-minAmount="@(Model.MinAmount?.ToString("0.00", inv))"
+               asp-route-maxAmount="@(Model.MaxAmount?.ToString("0.00", inv))"
+               asp-route-pageSize="@Model.PageSize"
+               class="btn btn-sm @(isYearActive ? "btn-primary" : "btn-outline-secondary")">
+                Год
+            </a>
         </div>
 
         <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
@@ -131,7 +128,7 @@
 
     <!-- Карточки с итогами -->
     <div class="row mb-4 transactions-cards">
-        <!-- Доходы -->
+        <!-- Доходы (за период) -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -149,7 +146,7 @@
             </a>
         </div>
 
-        <!-- Расходы -->
+        <!-- Расходы (за период) -->
         <div class="col-md-3">
             <a asp-action="Index"
                asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
@@ -167,24 +164,24 @@
             </a>
         </div>
 
-        <!-- Баланс -->
-        <div class="col-md-3">
-            <a asp-action="Index"
-               asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
-               asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
-               asp-route-pageSize="@Model.PageSize"
-               class="text-decoration-none"
-               title="Сбросить фильтр и показать все операции">
-                <div class="card text-white @(Model.Balance >= 0 ? "bg-info" : "bg-warning") mb-3 card-hover">
-                    <div class="card-body">
-                        <h5 class="card-title">Баланс за период</h5>
-                        <h3 class="mb-0">@Model.Balance.ToString("C")</h3>
-                    </div>
-                </div>
-            </a>
+       <!-- Текущий баланс (по счетам без Savings/Credit) — клик сбрасывает фильтры -->
+<div class="col-md-3">
+    <a asp-action="Index"
+       asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
+       asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
+       asp-route-pageSize="@Model.PageSize"
+       class="text-decoration-none"
+       title="Сбросить фильтр и показать все операции">
+        <div class="card text-white @(Model.CurrentBalance >= 0 ? "bg-info" : "bg-warning") mb-3 card-hover">
+            <div class="card-body">
+                <h5 class="card-title">Текущий баланс</h5>
+                <h3 class="mb-0">@Model.CurrentBalance.ToString("C")</h3>
+            </div>
         </div>
+    </a>
+</div>
 
-        <!-- Сбережения -->
+        <!-- Сбережения (Savings-счета) -->
         <div class="col-md-3">
             <div class="card text-white bg-primary mb-3 card-hover savings-card">
                 <div class="card-body position-relative">
@@ -213,7 +210,6 @@
 
     <!-- Форма фильтрации -->
     <form method="get" asp-action="Index" id="filtersForm" class="row g-2 mb-3 p-2 bg-body-tertiary rounded small">
-        <!-- Строка 1: даты, тип, тег, pageSize, кнопки -->
         <div class="col-md-2">
             <label class="form-label">С даты:</label>
             <input type="date" name="startDate" class="form-control form-control-sm"
@@ -257,7 +253,7 @@
             <a asp-action="Index" class="btn btn-sm btn-outline-secondary" title="Сбросить фильтры">✖</a>
         </div>
 
-        <!-- Строка 2: поиск, категория, сумма от/до, кнопка сохранить -->
+        <!-- Строка 2: поиск, категория, сумма от/до, сохранить фильтр -->
         <div class="col-md-3">
             <label class="form-label">Поиск по описанию:</label>
             <input type="text" name="search" class="form-control form-control-sm"
@@ -290,7 +286,7 @@
             </button>
         </div>
 
-        <!-- Сохранённые фильтры (бейджи) -->
+        <!-- Сохранённые фильтры -->
         @if (Model.SavedFilters.Any())
         {
             <div class="col-12 d-flex flex-wrap align-items-center gap-2 mt-2">
@@ -324,6 +320,7 @@
                 <tr>
                     <th>Дата</th>
                     <th>Тип</th>
+                    <th>Счёт</th>
                     <th>Категория</th>
                     <th>Описание</th>
                     <th>Теги</th>
@@ -335,7 +332,7 @@
                 @if (!Model.Transactions.Any())
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted">Записей за выбранный период не найдено</td>
+                        <td colspan="8" class="text-center text-muted">Записей за выбранный период не найдено</td>
                     </tr>
                 }
                 @foreach (var item in Model.Transactions)
@@ -345,15 +342,23 @@
                         <td>
                             @if (item.Type == T)
                             {
-                                <span class="badge bg-secondary">
-                                    @(item.TransferDirection == D ? "Перевод → Сбережения" : "Перевод ← Со сбережений")
-                                </span>
+                                <span class="badge bg-secondary">Перевод</span>
                             }
                             else
                             {
                                 <span class="badge @(item.Type == FinanceTracker.Models.TransactionType.Income ? "bg-success" : "bg-danger")">
                                     @(item.Type == FinanceTracker.Models.TransactionType.Income ? "Доход" : "Расход")
                                 </span>
+                            }
+                        </td>
+                        <td>
+                            @if (item.Type == T)
+                            {
+                                <span>@item.Account?.Name → @item.ToAccount?.Name</span>
+                            }
+                            else
+                            {
+                                <span>@item.Account?.Name</span>
                             }
                         </td>
                         <td>@item.Category?.Name</td>
@@ -445,7 +450,7 @@
     }
 </div>
 
-<!-- Модальное окно для пополнения/снятия сбережений -->
+<!-- Модалка: пополнить/снять сбережения -->
 <div class="modal fade" id="savingsModal" tabindex="-1" aria-labelledby="savingsModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">

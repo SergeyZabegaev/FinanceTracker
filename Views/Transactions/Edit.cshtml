@@ -1,6 +1,8 @@
 ﻿@model FinanceTracker.Models.Transaction
 @{
     ViewData["Title"] = "Редактировать операцию";
+    var accounts = (IEnumerable<FinanceTracker.Models.Account>)ViewBag.Accounts;
+
     var selectedTagsJson = System.Text.Json.JsonSerializer.Serialize(
         ((List<int>)ViewBag.SelectedTagIds ?? new List<int>())
             .Select(id => new
@@ -19,7 +21,6 @@
     <div class="row">
         <div class="col-md-6">
             <form asp-action="Edit" data-selected-tags="@selectedTagsJson">
-
                 <input type="hidden" asp-for="Id" />
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
@@ -32,13 +33,28 @@
                     </select>
                 </div>
 
-                <div class="mb-3" id="transferDirectionBlock" style="display:none;">
-                    <label asp-for="TransferDirection" class="form-label"></label>
-                    <select asp-for="TransferDirection" class="form-select">
-                        <option value="ToSavings">С основного на сберегательный</option>
-                        <option value="FromSavings">Со сберегательного на основной</option>
+                <div class="mb-3">
+                    <label asp-for="AccountId" class="form-label">Счёт</label>
+                    <select asp-for="AccountId" class="form-select" id="accountSelect">
+                        <option value="">— Выберите счёт —</option>
+                        @foreach (var acc in accounts)
+                        {
+                            <option value="@acc.Id">@acc.Name (@acc.Type)</option>
+                        }
                     </select>
-                    <span asp-validation-for="TransferDirection" class="text-danger"></span>
+                    <span asp-validation-for="AccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3" id="toAccountBlock" style="display:none;">
+                    <label asp-for="ToAccountId" class="form-label">Счёт-получатель</label>
+                    <select asp-for="ToAccountId" class="form-select" id="toAccountSelect">
+                        <option value="">— Выберите счёт-получатель —</option>
+                        @foreach (var acc in accounts)
+                        {
+                            <option value="@acc.Id">@acc.Name (@acc.Type)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ToAccountId" class="text-danger"></span>
                 </div>
 
                 <div class="mb-3" id="categoryBlock">
@@ -67,15 +83,13 @@
 
                 <div class="mb-3">
                     <label asp-for="Description" class="form-label"></label>
-                    <input asp-for="Description" class="form-control" />
+                    <input asp-for="Description" class="form-control" id="Description" />
                 </div>
 
                 <!-- Теги -->
                 <div class="mb-3">
                     <label class="form-label">Теги (необязательно)</label>
-
                     <div id="selectedTags" class="d-flex flex-wrap mb-2"></div>
-
                     <div class="position-relative">
                         <input type="text" id="tagInput" class="form-control"
                                placeholder="Введите тег и нажмите Enter" autocomplete="off" />

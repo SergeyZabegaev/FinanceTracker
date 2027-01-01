@@ -1,6 +1,7 @@
 ﻿// TransactionService
 // Отвечает за: создание, редактирование и удаление транзакций,
-// проверку доступности категории, привязку/обновление тегов (TransactionTag).
+// проверку доступности счёта/счёта-получателя/категории, привязку/обновление тегов.
+// Без TransferDirection — используются AccountId / ToAccountId.
 
 using FinanceTracker.Data;
 using FinanceTracker.Models;
@@ -19,44 +20,60 @@ public class TransactionService
 
     /// <summary>
     /// Создаёт транзакцию и привязывает теги.
-    /// Возвращает (success, error). Если success == false, error — текст для ModelState.
+    /// Возвращает (success, error).
     /// </summary>
     public async Task<(bool Success, string? Error)> CreateAsync(
         string userId,
         Transaction transaction,
         int[]? tagIds)
     {
-        if (transaction.Type != TransactionType.Transfer)
+        // Проверка счёта
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Id == transaction.AccountId && a.UserId == userId && !a.IsClosed);
+        if (account == null)
+            return (false, "Счёт недоступен");
+
+        if (transaction.Type == TransactionType.Transfer)
+        {
+            if (!transaction.ToAccountId.HasValue)
+                return (false, "Выберите счёт-получатель");
+
+            if (transaction.ToAccountId == transaction.AccountId)
+                return (false, "Счёт-источник и счёт-получатель не должны совпадать");
+
+            var toAccount = await _context.Accounts
+                .FirstOrDefaultAsync(a => a.Id == transaction.ToAccountId.Value && a.UserId == userId && !a.IsClosed);
+            if (toAccount == null)
+                return (false, "Счёт-получатель недоступен");
+
+            transaction.CategoryId = null;
+        }
+        else
         {
             if (transaction.CategoryId == null)
                 return (false, "Выберите категорию");
 
             var category = await _context.Categories
-                .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId
-                                       && (c.UserId == userId || c.UserId == null));
+                .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId && (c.UserId == userId || c.UserId == null));
             if (category == null)
                 return (false, "Категория недоступна");
-        }
-        else
-        {
-            transaction.CategoryId = null;
-            if (transaction.TransferDirection == TransferDirection.None)
-                return (false, "Выберите направление перевода");
+
+            transaction.ToAccountId = null;
         }
 
         transaction.UserId = userId;
         _context.Add(transaction);
-        await _context.SaveChangesAsync(); // чтобы получить transaction.Id
+        await _context.SaveChangesAsync();
 
         if (tagIds != null && tagIds.Any())
         {
-            var distinctTagIds = tagIds.Distinct().ToList();
-            var allowedTagIds = await _context.Tags
-                .Where(t => t.UserId == userId && distinctTagIds.Contains(t.Id))
+            var distinct = tagIds.Distinct().ToList();
+            var allowed = await _context.Tags
+                .Where(t => t.UserId == userId && distinct.Contains(t.Id))
                 .Select(t => t.Id)
                 .ToListAsync();
 
-            foreach (var tagId in allowedTagIds)
+            foreach (var tagId in allowed)
             {
                 _context.TransactionTags.Add(new TransactionTag
                 {
@@ -64,6 +81,7 @@ public class TransactionService
                     TagId = tagId
                 });
             }
+
             await _context.SaveChangesAsync();
         }
 
@@ -73,7 +91,6 @@ public class TransactionService
     /// <summary>
     /// Редактирует транзакцию и обновляет её теги.
     /// Возвращает (success, error, notFound).
-    /// notFound == true, если транзакция не найдена или не принадлежит пользователю.
     /// </summary>
     public async Task<(bool Success, string? Error, bool NotFound)> UpdateAsync(
         string userId,
@@ -90,22 +107,38 @@ public class TransactionService
         if (existing == null)
             return (false, null, true);
 
-        if (transaction.Type != TransactionType.Transfer)
+        // Проверка счёта
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(a => a.Id == transaction.AccountId && a.UserId == userId && !a.IsClosed);
+        if (account == null)
+            return (false, "Счёт недоступен", false);
+
+        if (transaction.Type == TransactionType.Transfer)
+        {
+            if (!transaction.ToAccountId.HasValue)
+                return (false, "Выберите счёт-получатель", false);
+
+            if (transaction.ToAccountId == transaction.AccountId)
+                return (false, "Счёт-источник и счёт-получатель не должны совпадать", false);
+
+            var toAccount = await _context.Accounts
+                .FirstOrDefaultAsync(a => a.Id == transaction.ToAccountId.Value && a.UserId == userId && !a.IsClosed);
+            if (toAccount == null)
+                return (false, "Счёт-получатель недоступен", false);
+
+            transaction.CategoryId = null;
+        }
+        else
         {
             if (transaction.CategoryId == null)
                 return (false, "Выберите категорию", false);
 
             var category = await _context.Categories
-                .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId
-                                       && (c.UserId == userId || c.UserId == null));
+                .FirstOrDefaultAsync(c => c.Id == transaction.CategoryId && (c.UserId == userId || c.UserId == null));
             if (category == null)
                 return (false, "Категория недоступна", false);
-        }
-        else
-        {
-            transaction.CategoryId = null;
-            if (transaction.TransferDirection == TransferDirection.None)
-                return (false, "Выберите направление перевода", false);
+
+            transaction.ToAccountId = null;
         }
 
         try
@@ -123,13 +156,13 @@ public class TransactionService
             // Добавляем новые
             if (tagIds != null && tagIds.Any())
             {
-                var distinctTagIds = tagIds.Distinct().ToList();
-                var allowedTagIds = await _context.Tags
-                    .Where(t => t.UserId == userId && distinctTagIds.Contains(t.Id))
+                var distinct = tagIds.Distinct().ToList();
+                var allowed = await _context.Tags
+                    .Where(t => t.UserId == userId && distinct.Contains(t.Id))
                     .Select(t => t.Id)
                     .ToListAsync();
 
-                foreach (var tagId in allowedTagIds)
+                foreach (var tagId in allowed)
                 {
                     _context.TransactionTags.Add(new TransactionTag
                     {

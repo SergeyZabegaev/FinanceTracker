@@ -30,12 +30,21 @@ public class Transaction
 
     public string? UserId { get; set; }
 
-    [Display(Name = "Направление перевода")]
-    public TransferDirection TransferDirection { get; set; } = TransferDirection.None;
+    // Счёт (для Income/Expense — счёт операции; для Transfer — счёт-источник)
+    [Required(ErrorMessage = "Счёт обязателен")]
+    [Display(Name = "Счёт")]
+    public int AccountId { get; set; }
+
+    public Account? Account { get; set; }
+
+    // Счёт-получатель (только для Transfer)
+    [Display(Name = "Счёт-получатель")]
+    public int? ToAccountId { get; set; }
+
+    public Account? ToAccount { get; set; }
 
     public int? RecurringTransactionId { get; set; }
 
-    // Метаданные импорта CSV
     public Guid? ImportBatchId { get; set; }
     public string? ImportRowHash { get; set; }
 

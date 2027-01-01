@@ -6,6 +6,7 @@ using FinanceTracker.Services;
 using FinanceTracker.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text;
 
 namespace FinanceTracker.Controllers;
 
@@ -18,6 +19,7 @@ public class TransactionsController : Controller
     private readonly TransactionService _transactionService;
     private readonly TransferService _transferService;
     private readonly CsvExportService _csvService;
+    private readonly AccountService _accountService;
 
     public TransactionsController(
         ApplicationDbContext context,
@@ -25,7 +27,8 @@ public class TransactionsController : Controller
         TransactionQueryService queryService,
         TransactionService transactionService,
         TransferService transferService,
-        CsvExportService csvService)
+        CsvExportService csvService,
+        AccountService accountService)
     {
         _context = context;
         _userManager = userManager;
@@ -33,23 +36,26 @@ public class TransactionsController : Controller
         _transactionService = transactionService;
         _transferService = transferService;
         _csvService = csvService;
+        _accountService = accountService;
     }
 
     // GET: Transactions
     public async Task<IActionResult> Index(
-    DateTime? startDate,
-    DateTime? endDate,
-    string? typeFilter,
-    int? tagFilter,
-    string? search,
-    int? categoryFilter,
-    decimal? minAmount,
-    decimal? maxAmount,
-    int? year,
-    int page = 1,
-    int pageSize = 20)
+        DateTime? startDate,
+        DateTime? endDate,
+        string? typeFilter,
+        int? tagFilter,
+        string? search,
+        int? categoryFilter,
+        decimal? minAmount,
+        decimal? maxAmount,
+        int? year,
+        int page = 1,
+        int pageSize = 20)
     {
         var userId = _userManager.GetUserId(User);
+        await _accountService.EnsureDefaultAccountsAsync(userId);
+
         if (year.HasValue)
         {
             var m = startDate?.Month ?? DateTime.Today.Month;
@@ -68,6 +74,7 @@ public class TransactionsController : Controller
     public async Task<IActionResult> Create()
     {
         var userId = _userManager.GetUserId(User);
+        await _accountService.EnsureDefaultAccountsAsync(userId);
         await PopulateLookupsAsync(userId);
         return View();
     }
@@ -76,7 +83,7 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        [Bind("Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction,
+        [Bind("Amount,Date,Type,CategoryId,Description,AccountId,ToAccountId")] Transaction transaction,
         int[]? tagIds)
     {
         var userId = _userManager.GetUserId(User);
@@ -97,6 +104,7 @@ public class TransactionsController : Controller
     {
         if (id == null) return NotFound();
         var userId = _userManager.GetUserId(User);
+        await _accountService.EnsureDefaultAccountsAsync(userId);
 
         var transaction = await _transactionService.GetForEditAsync(userId, id.Value);
         if (transaction == null) return NotFound();
@@ -114,7 +122,7 @@ public class TransactionsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id,
-        [Bind("Id,Amount,Date,Type,CategoryId,Description,TransferDirection")] Transaction transaction,
+        [Bind("Id,Amount,Date,Type,CategoryId,Description,AccountId,ToAccountId")] Transaction transaction,
         int[]? tagIds)
     {
         var userId = _userManager.GetUserId(User);
@@ -164,6 +172,8 @@ public class TransactionsController : Controller
         var query = _queryService.BuildBaseQuery(
             userId, startDate.Value, endDate.Value,
             typeFilter, tagFilter, search, categoryFilter, minAmount, maxAmount)
+            .Include(t => t.Account)
+            .Include(t => t.ToAccount)
             .Include(t => t.TransactionTags)
             .ThenInclude(tt => tt.Tag);
 
@@ -181,7 +191,7 @@ public class TransactionsController : Controller
     // POST: Transactions/QuickTransfer
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> QuickTransfer(decimal amount, TransferDirection direction)
+    public async Task<IActionResult> QuickTransfer(decimal amount, string direction)
     {
         var userId = _userManager.GetUserId(User);
 
@@ -192,7 +202,7 @@ public class TransactionsController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        TempData["SuccessMessage"] = direction == TransferDirection.ToSavings
+        TempData["SuccessMessage"] = direction == "ToSavings"
             ? $"Сбережения пополнены на {amount:C}"
             : $"Со сбережений снято {amount:C}";
 
@@ -208,6 +218,11 @@ public class TransactionsController : Controller
         ViewBag.Tags = await _context.Tags
             .Where(t => t.UserId == userId)
             .OrderBy(t => t.Name)
+            .ToListAsync();
+
+        ViewBag.Accounts = await _context.Accounts
+            .Where(a => a.UserId == userId && !a.IsClosed)
+            .OrderBy(a => a.Type).ThenBy(a => a.Name)
             .ToListAsync();
     }
 }

@@ -23,11 +23,13 @@ public class TransactionsIndexViewModel
     // Итоги за весь период
     public decimal TotalIncome { get; set; }
     public decimal TotalExpense { get; set; }
-    public decimal TotalTransfersToSavings { get; set; }
-    public decimal TotalTransfersFromSavings { get; set; }
 
-    public decimal TotalSavings => TotalTransfersToSavings - TotalTransfersFromSavings;
-    public decimal Balance => TotalIncome - TotalExpense - TotalTransfersToSavings + TotalTransfersFromSavings;
+    // Текущий баланс (сумма по не закрытым счетам, без Credit)
+    public decimal CurrentBalance { get; set; }
+    // Сбережения (сумма по Savings-счетам)
+    public decimal TotalSavings { get; set; }
+
+    public decimal Balance => CurrentBalance; // для совместимости с представлением (или используйте CurrentBalance)
 
     // Пагинация
     public int Page { get; set; } = 1;

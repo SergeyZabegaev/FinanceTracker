@@ -1,6 +1,7 @@
 ﻿@model FinanceTracker.Models.RecurringTransaction
 @{
     ViewData["Title"] = "Редактировать регулярную транзакцию";
+    var accounts = (IEnumerable<FinanceTracker.Models.Account>)ViewBag.Accounts;
 }
 
 <div class="container mt-4">
@@ -17,10 +18,35 @@
                     <select asp-for="Type" class="form-select" id="typeSelect">
                         <option value="Income">Доход</option>
                         <option value="Expense">Расход</option>
+                        <option value="Transfer">Перевод между счетами</option>
                     </select>
                 </div>
 
                 <div class="mb-3">
+                    <label asp-for="AccountId" class="form-label">Счёт</label>
+                    <select asp-for="AccountId" class="form-select" id="accountSelect">
+                        <option value="">— Выберите счёт —</option>
+                        @foreach (var acc in accounts)
+                        {
+                            <option value="@acc.Id">@acc.Name (@acc.Type)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="AccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3" id="toAccountBlock" style="display:none;">
+                    <label asp-for="ToAccountId" class="form-label">Счёт-получатель</label>
+                    <select asp-for="ToAccountId" class="form-select" id="toAccountSelect">
+                        <option value="">— Выберите счёт-получатель —</option>
+                        @foreach (var acc in accounts)
+                        {
+                            <option value="@acc.Id">@acc.Name (@acc.Type)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ToAccountId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3" id="categoryBlock">
                     <label asp-for="CategoryId" class="form-label"></label>
                     <select asp-for="CategoryId" class="form-select" id="categorySelect">
                         <option value="">— Выберите категорию —</option>
